@@ -163,14 +163,17 @@
                         <i class="fa-solid fa-sitemap text-lg"></i>
                     </div>
                     <div>
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Sesi / Komisi Aktif Perangkat Ini</span>
-                        <p class="text-xs text-slate-400">Pilih ruang sidang atau komisi tempat petugas melakukan pemindaian QR.</p>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Komisi / Tempat & Sesi Acara Aktif</span>
+                        <p class="text-xs text-slate-400">Pilih Komisi/Ruang Sidang dan 1 dari 4 Sesi Acara yang sedang dipindai.</p>
                     </div>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2.5">
-                    <select id="scanner-commission-select" onchange="handleCommissionChange(this.value)" class="w-full sm:w-56 bg-[#0b0f19] border border-amber-500/50 focus:border-amber-400 text-sm font-bold text-white rounded-xl px-3.5 py-2.5 outline-none cursor-pointer">
+                    <select id="scanner-commission-select" onchange="handleCommissionChange(this.value)" class="w-full sm:w-52 bg-[#0b0f19] border border-amber-500/50 focus:border-amber-400 text-xs sm:text-sm font-bold text-white rounded-xl px-3.5 py-2.5 outline-none cursor-pointer" title="Pilih Komisi / Ruangan Sidang">
                         <!-- Diisi dinamis -->
+                    </select>
+                    <select id="scanner-session-select" onchange="handleSessionChange(this.value)" class="w-full sm:w-52 bg-[#0b0f19] border border-sky-500/50 focus:border-sky-400 text-xs sm:text-sm font-bold text-sky-300 rounded-xl px-3.5 py-2.5 outline-none cursor-pointer" title="Pilih Sesi Acara (1-4)">
+                        <!-- Diisi 4 Sesi Acara -->
                     </select>
                     <button id="scanner-sound-toggle-btn" onclick="toggleSoundEnabled()" class="px-3 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 hover:bg-emerald-500/25 text-emerald-300 text-xs font-bold flex items-center gap-1.5 transition shrink-0" title="Aktifkan / Nonaktifkan Suara Scan">
                         <i id="scanner-sound-icon" class="fa-solid fa-volume-high"></i>
@@ -182,6 +185,34 @@
                     </button>
                     <button onclick="openSoundSettings()" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-amber-400 transition shrink-0" title="Kustomisasi Suara & Komisi">
                         <i class="fa-solid fa-sliders"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Panel Generator Short Link Cepat untuk Petugas Presensi (Tanpa Login Admin) -->
+            <div class="bg-[#111827] border border-amber-500/30 rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xl">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+                        <i class="fa-solid fa-share-nodes text-lg"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Generator Short Link Cepat Petugas</span>
+                        <p class="text-xs text-slate-400 truncate">Bagikan short link HP Scan atau Proyektor sesuai komisi &amp; acara yang sedang aktif.</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="copyCommissionLink(activeCommission, 'scanner', activeSession)" class="px-3.5 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 text-emerald-300 hover:text-slate-950 border border-emerald-500/35 text-xs font-extrabold flex items-center gap-1.5 transition">
+                        <i class="fa-brands fa-whatsapp text-sm"></i>
+                        <span>Short Link Scan (<span id="quick-link-comm-label">Komisi</span>)</span>
+                    </button>
+                    <button type="button" onclick="copyCommissionLink(activeCommission, 'projector', activeSession)" class="px-3.5 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/35 text-xs font-extrabold flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-display"></i>
+                        <span>Short Link Proyektor Komisi</span>
+                    </button>
+                    <button type="button" onclick="copyShortenedLink(buildShortShareUrl({ sessionIndex: eventSessions.indexOf(activeSession), isProjector: true }), 'Short Link Proyektor Utama berhasil disalin!')" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold flex items-center gap-1.5 transition" title="Salin Short Link Proyektor Utama (Semua Komisi)">
+                        <i class="fa-solid fa-link text-sky-400"></i>
+                        <span>Proyektor Utama</span>
                     </button>
                 </div>
             </div>
@@ -238,7 +269,7 @@
                         </div>
 
                         <!-- Area Kamera -->
-                        <div id="camera-viewport-container" class="relative rounded-2xl bg-[#0b0f19] border border-slate-800 min-h-[380px] sm:min-h-[480px] flex flex-col items-center justify-center overflow-hidden transition-all duration-300">
+                        <div id="camera-viewport-container" class="relative rounded-2xl bg-[#0b0f19] border border-slate-800 min-h-[620px] flex flex-col items-center justify-center overflow-hidden transition-all duration-300">
                             <div id="qr-reader" class="w-full"></div>
                             <div id="camera-placeholder" class="text-center p-6 space-y-3">
                                 <div class="w-16 h-16 rounded-2xl bg-slate-800/80 border border-slate-700 flex items-center justify-center mx-auto text-amber-400">
@@ -381,12 +412,14 @@
 
                     <div class="flex-1 text-center md:text-left space-y-3 min-w-0">
                         <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
-                            <span id="spotlight-commission" class="px-3.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs sm:text-sm font-extrabold uppercase tracking-wider">Rapat Pleno</span>
-                            <span id="spotlight-id" class="px-3 py-1 rounded-full bg-slate-800 text-slate-300 font-mono text-xs sm:text-sm font-bold">PST-001</span>
+                            <span id="spotlight-commission" class="px-3.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs sm:text-sm font-extrabold uppercase tracking-wider">Komisi Struktur dan Kapital</span>
+                            <span id="spotlight-session" class="px-3.5 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/40 text-xs sm:text-sm font-extrabold uppercase tracking-wider">Pembukaan</span>
+                            <span id="spotlight-id" class="px-3 py-1 rounded-full bg-slate-800 text-slate-300 font-mono text-xs sm:text-sm font-bold">148944</span>
                             <span id="spotlight-time" class="px-3 py-1 rounded-full bg-slate-800/70 text-slate-400 font-mono text-xs sm:text-sm">00:00:00</span>
                         </div>
                         <h3 id="spotlight-name" class="font-display font-extrabold text-3xl sm:text-5xl text-white leading-tight break-words">Nama Peserta</h3>
                         <p id="spotlight-origin" class="text-lg sm:text-2xl font-bold text-amber-400 break-words">Utusan / Asal Instansi</p>
+                        <p id="spotlight-room" class="text-xs sm:text-base font-semibold text-slate-300"><i class="fa-solid fa-location-dot text-amber-400 mr-1.5"></i><span>Ruangan Sidang</span></p>
                     </div>
                 </div>
             </div>
@@ -404,13 +437,13 @@
                     <div id="projector-recent-strip" class="flex items-center gap-3 overflow-x-auto pb-1">
                         <p class="text-xs text-slate-500 w-full text-center py-1">Belum ada peserta yang melakukan check-in.</p>
                     </div>
-                </div>
-            </div>
-
-            <!-- Kontrol Melayang Minimalis Pojok Kanan Bawah (Hanya Ikon & Filter Komisi) -->
-            <div class="fixed bottom-4 right-4 z-50 flex items-center gap-1.5 bg-[#0b0f19]/90 backdrop-blur-md border border-slate-700/80 p-1.5 rounded-2xl shadow-2xl opacity-25 hover:opacity-100 focus-within:opacity-100 transition-opacity duration-200">
-                <select id="projector-commission-filter" onchange="handleProjectorFilterChange(this.value)" class="bg-[#111827] border border-slate-700 text-xs font-bold text-amber-300 rounded-xl px-2.5 py-2 outline-none cursor-pointer" title="Filter Tampilan Komisi Proyektor">
+            <!-- Kontrol Melayang Minimalis Pojok Kanan Bawah (Hanya Ikon & Filter Komisi/Sesi) -->
+            <div class="fixed bottom-4 right-4 z-50 flex flex-wrap items-center gap-1.5 bg-[#0b0f19]/90 backdrop-blur-md border border-slate-700/80 p-1.5 rounded-2xl shadow-2xl opacity-25 hover:opacity-100 focus-within:opacity-100 transition-opacity duration-200">
+                <select id="projector-commission-filter" onchange="handleProjectorFilterChange(this.value)" class="bg-[#111827] border border-slate-700 text-xs font-bold text-amber-300 rounded-xl px-2.5 py-2 outline-none cursor-pointer" title="Filter Komisi Proyektor">
                     <option value="ALL">Semua Komisi</option>
+                </select>
+                <select id="projector-session-filter" onchange="handleProjectorSessionFilterChange(this.value)" class="bg-[#111827] border border-slate-700 text-xs font-bold text-sky-300 rounded-xl px-2.5 py-2 outline-none cursor-pointer" title="Filter Sesi Acara Proyektor">
+                    <option value="ALL">Semua Sesi (4 Acara)</option>
                 </select>
                 <button type="button" onclick="toggleSoundEnabled()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 flex items-center justify-center transition" title="Aktifkan / Nonaktifkan Suara">
                     <i id="projector-sound-icon" class="fa-solid fa-volume-high text-sm"></i>
@@ -447,8 +480,22 @@
                 </div>
 
                 <form onsubmit="handleAddParticipant(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
-                    <div class="lg:col-span-3">
-                        <label class="block text-xs font-bold text-slate-300 mb-1">1. Kode ID (3 Huruf + Acak) *</label>
+                    <div class="lg:col-span-4">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <label class="block text-xs font-bold text-slate-300">1. Kode ID (Huruf + Acak) *</label>
+                            <div class="flex items-center gap-1">
+                                <span class="text-[11px] text-slate-400">Digit:</span>
+                                <select id="new-p-digits" onchange="handleIdDigitsChange(this.value)" class="bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-lg px-2 py-0.5 text-[11px] font-mono font-bold text-amber-400 outline-none cursor-pointer" title="Jumlah Digit Angka Acak">
+                                    <option value="2">2</option>
+                                    <option value="3">3</option>
+                                    <option value="4" selected>4</option>
+                                    <option value="5">5</option>
+                                    <option value="6">6</option>
+                                    <option value="7">7</option>
+                                    <option value="8">8</option>
+                                </select>
+                            </div>
+                        </div>
                         <div class="flex items-center gap-1.5">
                             <input type="text" id="new-p-prefix" maxlength="3" value="PST" oninput="regenerateRandomParticipantId()" placeholder="PST" class="w-16 px-2.5 py-2.5 bg-[#0b0f19] border border-amber-500/50 focus:border-amber-400 rounded-xl text-sm font-mono font-extrabold text-amber-400 uppercase text-center outline-none" title="3 Huruf Awalan ID">
                             <input type="text" id="new-p-id" required placeholder="PST-4829" class="flex-1 min-w-0 px-3 py-2.5 bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-xl text-sm font-mono font-bold text-white outline-none">
@@ -461,8 +508,8 @@
                         <label class="block text-xs font-bold text-slate-300 mb-1">2. Nama Lengkap *</label>
                         <input type="text" id="new-p-name" required placeholder="Nama & Gelar" class="w-full px-3.5 py-2.5 bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-xl text-sm text-white outline-none">
                     </div>
-                    <div class="lg:col-span-3">
-                        <label class="block text-xs font-bold text-slate-300 mb-1">3. No HP / WhatsApp *</label>
+                    <div class="lg:col-span-2">
+                        <label class="block text-xs font-bold text-slate-300 mb-1">3. No HP / WA *</label>
                         <input type="tel" id="new-p-phone" required placeholder="081234567890" class="w-full px-3.5 py-2.5 bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-xl text-sm text-white outline-none">
                     </div>
                     <div class="lg:col-span-3">
@@ -470,11 +517,17 @@
                         <input type="email" id="new-p-email" required placeholder="peserta@email.com" class="w-full px-3.5 py-2.5 bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-xl text-sm text-white outline-none">
                     </div>
                     <div class="lg:col-span-5">
-                        <label class="block text-xs font-bold text-slate-300 mb-1">5. Utusan / Asal Instansi *</label>
-                        <input type="text" id="new-p-origin" required placeholder="Contoh: DPW Jawa Tengah" class="w-full px-3.5 py-2.5 bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-xl text-sm text-white outline-none">
+                        <label class="block text-xs font-bold text-slate-300 mb-1">5. Asal DPD / Unit / Instansi *</label>
+                        <input type="text" id="new-p-origin" required placeholder="Contoh: DPW PKS Jawa Tengah" class="w-full px-3.5 py-2.5 bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-xl text-sm text-white outline-none">
                     </div>
                     <div class="lg:col-span-4">
-                        <label class="block text-xs font-bold text-slate-300 mb-1">Foto Profil (URL / Upload Lokal — Opsional)</label>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">6. Komisi & Ruangan Sidang *</label>
+                        <select id="new-p-commission" class="w-full px-3.5 py-2.5 bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-xl text-sm text-white outline-none cursor-pointer">
+                            <!-- Diisi daftar komisi -->
+                        </select>
+                    </div>
+                    <div class="lg:col-span-3">
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Foto Profil (Link Drive / Upload)</label>
                         <div class="flex gap-1.5">
                             <input type="text" id="new-p-photo-url" placeholder="Link Google Drive / URL foto..." class="w-full px-3 py-2.5 bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-xl text-xs text-white outline-none">
                             <label class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 cursor-pointer flex items-center justify-center shrink-0" title="Unggah Foto Lokal">
@@ -483,9 +536,9 @@
                             </label>
                         </div>
                     </div>
-                    <div class="lg:col-span-3">
-                        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20">
-                            <i class="fa-solid fa-paper-plane"></i> Simpan & Kirim Email
+                    <div class="lg:col-span-12 flex justify-end">
+                        <button type="submit" class="w-full sm:w-auto py-2.5 px-6 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20">
+                            <i class="fa-solid fa-paper-plane"></i> Simpan ke Sheet 'Peserta' & Kirim Email QR
                         </button>
                     </div>
                 </form>
@@ -554,8 +607,8 @@
                 </div>
                 <form onsubmit="handleAdminUnlock(event)" class="space-y-3 text-left">
                     <div>
-                        <label class="block text-xs font-bold text-slate-300 mb-1">PIN Admin <span class="text-slate-500 font-normal">(Default: 123456)</span></label>
-                        <input type="password" id="admin-pin-input" required placeholder="Masukkan PIN Admin..." class="w-full px-4 py-3 bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-xl text-center font-mono text-lg tracking-widest text-white outline-none">
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Password / PIN Admin <span class="text-slate-500 font-normal">(Sheet 'Pengaturan' / Default: 123456)</span></label>
+                        <input type="password" id="admin-pin-input" required placeholder="Masukkan Password / PIN Admin..." class="w-full px-4 py-3 bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-xl text-center font-mono text-lg tracking-widest text-white outline-none">
                     </div>
                     <button type="submit" class="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20">
                         <i class="fa-solid fa-unlock-keyhole"></i> Buka Pengaturan Admin
@@ -622,11 +675,11 @@
                     </div>
                     <form onsubmit="handleChangeAdminPin(event)" class="lg:col-span-5 flex gap-2 items-end">
                         <div class="flex-1">
-                            <label class="block text-xs font-bold text-slate-300 mb-1">Ubah PIN Admin Baru</label>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">Ubah Password / PIN Admin (Simpan ke Sheet 'Pengaturan')</label>
                             <input type="password" id="new-admin-pin-input" minlength="4" required placeholder="Minimal 4 digit/karakter..." class="w-full px-3.5 py-2 bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-xl text-xs sm:text-sm text-white outline-none">
                         </div>
                         <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition shrink-0">
-                            Ganti PIN
+                            Simpan ke Sheet
                         </button>
                     </form>
                 </div>
@@ -637,16 +690,16 @@
                         <label class="block text-xs font-bold text-slate-300 mb-1">Ukuran Area Layar Kamera QR</label>
                         <select id="scanner-area-size-select" onchange="handleScannerSizeConfigChange()" class="w-full px-3.5 py-2 bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-xl text-xs sm:text-sm text-white outline-none cursor-pointer">
                             <option value="standard">Standar (Tinggi 360px)</option>
-                            <option value="large">Besar — Direkomendasikan (Tinggi 480px)</option>
-                            <option value="xlarge">Ekstra Besar / Full Area (Tinggi 620px)</option>
+                            <option value="large">Besar (Tinggi 480px)</option>
+                            <option value="xlarge" selected>Ekstra Besar / Full Area (Tinggi 620px)</option>
                         </select>
                     </div>
                     <div class="lg:col-span-6">
                         <div class="flex items-center justify-between text-xs font-bold text-slate-300 mb-1">
                             <span>Ukuran Kotak Bidik Fokus QR (qrbox)</span>
-                            <span id="scanner-qrbox-label" class="text-amber-400 font-mono">320 x 320 px</span>
+                            <span id="scanner-qrbox-label" class="text-amber-400 font-mono">460 x 460 px</span>
                         </div>
-                        <input type="range" id="scanner-qrbox-slider" min="220" max="460" step="20" value="320" oninput="handleScannerSizeConfigChange()" class="w-full accent-amber-500 cursor-pointer">
+                        <input type="range" id="scanner-qrbox-slider" min="220" max="460" step="20" value="460" oninput="handleScannerSizeConfigChange()" class="w-full accent-amber-500 cursor-pointer">
                     </div>
                 </div>
             </div>
@@ -877,18 +930,49 @@
             </div>
 
             <!-- Bagian 2: Kelola Daftar 8+ Komisi / Bidang & Generator Tautan Scanner HP -->
-            <div class="bg-[#111827] border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+            <div class="bg-[#111827] border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-5">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
-                        <h2 class="font-display font-bold text-lg text-white">Manajemen Komisi / Bidang & Tautan Scanner HP</h2>
-                        <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Tambahkan daftar komisi/bidang rapat, lalu salin tautan khusus masing-masing komisi untuk dibagikan ke WhatsApp petugas scanner HP.</p>
+                        <h2 class="font-display font-bold text-lg text-white">Manajemen 8 Komisi / Tempat & 4 Sesi Acara</h2>
+                        <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Kelola 8 komisi beserta ruangan sidangnya, 4 nama acara/sesi presensi, dan salin tautan khusus petugas scanner HP.</p>
                     </div>
-                    <form onsubmit="handleAddCommission(event)" class="flex gap-2">
-                        <input type="text" id="new-commission-name" placeholder="Nama Komisi Baru (misal: Komisi I)" class="px-3.5 py-2 bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-xl text-xs sm:text-sm text-white outline-none">
+                    <form onsubmit="handleAddCommission(event)" class="flex flex-wrap gap-2">
+                        <input type="text" id="new-commission-name" placeholder="Nama Komisi Baru..." class="px-3.5 py-2 bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-xl text-xs sm:text-sm text-white outline-none">
+                        <input type="text" id="new-commission-room" placeholder="Ruangan Sidang (misal: Lantai 2)" class="px-3.5 py-2 bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-xl text-xs sm:text-sm text-white outline-none">
                         <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold transition shrink-0">
                             <i class="fa-solid fa-plus mr-1"></i> Tambah
                         </button>
                     </form>
+                </div>
+
+                <!-- Pengaturan 4 Nama Sesi / Acara -->
+                <div class="bg-[#0b0f19] border border-slate-800 rounded-2xl p-4 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-sky-400 uppercase tracking-wider"><i class="fa-solid fa-calendar-check mr-1.5"></i>Daftar 4 Sesi Presensi / Acara (Kolom H Sheet 'Presensi_QR')</span>
+                        <button type="button" onclick="saveEventSessionsList()" class="px-3 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500 text-sky-300 hover:text-slate-950 text-xs font-bold transition">Simpan Daftar Sesi</button>
+                    </div>
+                    <div id="sessions-editor-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                        <!-- Diisi 4 input sesi -->
+                    </div>
+                </div>
+
+                <!-- Filter Sesi/Acara untuk Generator Short Link HP Scan & Proyektor -->
+                <div class="bg-[#0b0f19] border border-amber-500/30 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 overflow-hidden">
+                    <div class="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                        <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+                            <i class="fa-solid fa-link"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <h4 class="text-xs sm:text-sm font-bold text-white">Generator Short Link per Komisi &amp; Sesi Acara</h4>
+                            <p class="text-[11px] text-slate-400">Setiap kartu komisi menghasilkan <strong>Short Link HP Scan</strong> &amp; <strong>Short Link Proyektor</strong> khusus sesuai sesi acara yang dipilih.</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full lg:w-auto lg:max-w-sm shrink-0">
+                        <label class="text-[11px] font-bold text-slate-400 whitespace-nowrap shrink-0">Target Sesi Link:</label>
+                        <select id="link-generator-session-select" onchange="handleLinkGeneratorSessionChange(this.value)" class="w-full sm:w-56 max-w-full bg-[#111827] border border-amber-500/50 text-xs font-bold text-amber-300 rounded-xl px-3 py-2 outline-none cursor-pointer truncate">
+                            <!-- Diisi 4 Sesi Acara -->
+                        </select>
+                    </div>
                 </div>
 
                 <div id="commission-links-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -900,78 +984,248 @@
             <div class="bg-[#111827] border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-5">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                        <h2 class="font-display font-bold text-lg text-white">Sinkronisasi Cloud Google Sheets & Google Drive</h2>
-                        <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Hubungkan seluruh HP petugas scanner dan Laptop Layar Proyektor melalui Google Apps Script (Auto-Polling setiap 2.5 detik).</p>
+                        <h2 class="font-display font-bold text-lg text-white">Sumber Data Peserta & Sinkronisasi Google Sheets</h2>
+                        <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Gunakan Google Sheet yang sudah ada sebagai sumber master data peserta, penyimpanan log kehadiran, dan pengiriman email QR.</p>
                     </div>
-                    <button onclick="syncFromGoogleSheets(true)" class="px-4 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 text-emerald-300 hover:text-slate-950 border border-emerald-500/30 text-xs font-bold flex items-center gap-2 transition self-start">
-                        <i class="fa-solid fa-arrows-rotate"></i> Sinkronkan Sekarang
-                    </button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="fetchParticipantsFromCloud(true)" class="px-4 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/30 text-xs font-bold flex items-center gap-2 transition">
+                            <i class="fa-solid fa-cloud-arrow-down"></i> Tarik Data Peserta dari Sheet
+                        </button>
+                        <button type="button" onclick="syncFromGoogleSheets(true)" class="px-4 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 text-emerald-300 hover:text-slate-950 border border-emerald-500/30 text-xs font-bold flex items-center gap-2 transition">
+                            <i class="fa-solid fa-arrows-rotate"></i> Sinkronkan Semua
+                        </button>
+                    </div>
                 </div>
 
-                <div class="flex flex-col sm:flex-row gap-2.5">
-                    <input type="url" id="gas-url-input" placeholder="Tempel Web App URL Google Apps Script (https://script.google.com/macros/s/.../exec)" class="flex-1 px-4 py-2.5 bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-xl text-sm text-white outline-none">
-                    <button onclick="saveGasUrl()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition shrink-0">
-                        Simpan & Aktifkan Cloud
-                    </button>
+                <!-- Pilihan 1: Koneksi Dua Arah via Web App URL Google Apps Script -->
+                <div class="bg-[#0b0f19] border border-slate-800 p-4 rounded-2xl space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-bold text-amber-400 uppercase tracking-wider">1. Web App URL Google Apps Script (Baca Peserta + Simpan Log + Kirim Email)</label>
+                        <span class="text-[11px] text-slate-400">Direkomendasikan</span>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <input type="url" id="gas-url-input" placeholder="Tempel Web App URL Google Apps Script (https://script.google.com/macros/s/.../exec)" class="flex-1 px-4 py-2.5 bg-[#111827] border border-slate-700 focus:border-amber-500 rounded-xl text-sm text-white outline-none">
+                        <button type="button" onclick="saveGasUrl()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition shrink-0">
+                            Simpan & Aktifkan Cloud
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1">Nama Tab Sheet Sumber Peserta</label>
+                            <input type="text" id="gas-participant-sheet-input" value="Peserta" oninput="saveGasSheetConfig()" placeholder="Peserta" class="w-full px-3.5 py-2 bg-[#111827] border border-slate-700 focus:border-amber-500 rounded-xl text-xs text-white outline-none">
+                        </div>
+                        <div class="flex items-center text-[11px] text-slate-400 bg-[#111827]/70 border border-slate-800/80 rounded-xl px-3.5 py-2">
+                            <i class="fa-solid fa-circle-info text-amber-400 mr-2 shrink-0"></i>
+                            <span>Tersinkron penuh dengan struktur kolom Sheet <strong>Peserta</strong> &amp; <strong>Presensi_QR</strong> (mendukung format <code>Payload_QR</code>).</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pilihan 2: Impor Langsung dari URL Google Sheet yang Sudah Ada -->
+                <div class="bg-[#0b0f19] border border-slate-800 p-4 rounded-2xl space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-bold text-emerald-400 uppercase tracking-wider">2. Impor Cepat dari Link Google Sheet yang Sudah Ada (Tanpa Script)</label>
+                        <span class="text-[11px] text-slate-400">Akses Sheet: "Anyone with the link"</span>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <input type="url" id="direct-gsheet-url-input" placeholder="Tempel link Google Sheet (https://docs.google.com/spreadsheets/d/.../edit#gid=0)" class="flex-1 px-4 py-2.5 bg-[#111827] border border-slate-700 focus:border-emerald-500 rounded-xl text-sm text-white outline-none">
+                        <button type="button" onclick="importFromDirectGoogleSheet()" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition shrink-0 flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-table"></i> Muat Data Sheet
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Kode Google Apps Script Siap Salin -->
                 <div class="bg-[#0b0f19] border border-slate-800 rounded-2xl p-4">
                     <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-bold text-amber-400"><i class="fa-solid fa-code mr-1.5"></i> Kode Google Apps Script (Code.gs) — Sheet: <code class="text-white">Peserta</code> & <code class="text-white">LogPresensi</code></span>
+                        <span class="text-xs font-bold text-amber-400"><i class="fa-solid fa-code mr-1.5"></i> Kode Google Apps Script (Code.gs) — Terintegrasi Sheet 'Peserta' &amp; 'Presensi_QR'</span>
                         <button onclick="copyGasScriptCode()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-500 text-slate-200 hover:text-slate-950 text-xs font-bold transition">
                             <i class="fa-regular fa-copy mr-1"></i> Salin Kode
                         </button>
                     </div>
-                    <pre id="gas-script-code" class="text-[11px] leading-relaxed text-slate-300 overflow-x-auto max-h-60 p-3 bg-black/40 rounded-xl font-mono">function doGet(e) {
+                    <pre id="gas-script-code" class="text-[11px] leading-relaxed text-slate-300 overflow-x-auto max-h-60 p-3 bg-black/40 rounded-xl font-mono">function findColumnIndex(headers, keywords, fallbackIdx) {
+  for (let i = 0; i &lt; headers.length; i++) {
+    const h = String(headers[i] || '').toLowerCase().trim();
+    for (let k = 0; k &lt; keywords.length; k++) {
+      if (h === keywords[k] || h.indexOf(keywords[k]) !== -1) return i;
+    }
+  }
+  return fallbackIdx;
+}
+
+function getParticipantSheet(ss, preferredName) {
+  if (preferredName) {
+    const s = ss.getSheetByName(preferredName);
+    if (s) return s;
+  }
+  return ss.getSheetByName('Peserta') || ss.getSheets()[0];
+}
+
+function formatWIBTimestamp(dateObj) {
+  return Utilities.formatDate(dateObj, 'Asia/Jakarta', 'yyyy-MM-dd HH:mm:ss') + ' WIB';
+}
+
+function getSettingsMap(ss) {
+  const map = {};
+  const setSheet = ss.getSheetByName('Pengaturan');
+  if (setSheet &amp;&amp; setSheet.getLastRow() &gt; 1) {
+    const rows = setSheet.getRange(2, 1, setSheet.getLastRow() - 1, 2).getValues();
+    for (let i = 0; i &lt; rows.length; i++) {
+      const k = String(rows[i][0] || '').trim();
+      if (k) map[k] = String(rows[i][1] || '').trim();
+    }
+  }
+  return map;
+}
+
+function getAdminPinFromSheet(ss, props) {
+  const settings = getSettingsMap(ss);
+  const sheetPin = settings.adminPin || settings.adminPassword || settings.pinAdmin || settings.passwordAdmin;
+  if (sheetPin) return sheetPin;
+  return props.getProperty('ADMIN_PIN') || '123456';
+}
+
+function doGet(e) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const action = (e &amp;&amp; e.parameter &amp;&amp; e.parameter.action) || 'getLatest';
+  const action = (e &amp;&amp; e.parameter &amp;&amp; e.parameter.action) ? e.parameter.action : 'getLatest';
+  const reqSheetName = (e &amp;&amp; e.parameter &amp;&amp; e.parameter.sheet) ? e.parameter.sheet : 'Peserta';
   const props = PropertiesService.getScriptProperties();
   const scannerEnabled = props.getProperty('SCANNER_ENABLED') !== 'false';
   const scannerDisabledMsg = props.getProperty('SCANNER_DISABLED_MSG') || 'Sesi pemindaian QR Code saat ini sedang dinonaktifkan oleh Admin Panitia.';
   let disabledCommissions = [];
-  try {
-    disabledCommissions = JSON.parse(props.getProperty('DISABLED_COMMISSIONS') || '[]');
-  } catch (err) {}
-  
-  if (action === 'getPeserta') {
-    const sheet = ss.getSheetByName('Peserta');
-    if (!sheet) return ContentService.createTextOutput(JSON.stringify({ status: 'ok', scannerEnabled, scannerDisabledMsg, disabledCommissions, data: [] })).setMimeType(ContentService.MimeType.JSON);
-    const data = sheet.getDataRange().getValues();
-    const list = [];
-    for (let i = 1; i &lt; data.length; i++) {
-      if (data[i][0]) {
-        list.push({
-          id: String(data[i][0]).trim(),
-          name: String(data[i][1] || ''),
-          origin: String(data[i][2] || ''),
-          photo: String(data[i][3] || ''),
-          phone: String(data[i][4] || ''),
-          email: String(data[i][5] || '')
+  try { disabledCommissions = JSON.parse(props.getProperty('DISABLED_COMMISSIONS') || '[]'); } catch (err) {}
+  const adminPin = getAdminPinFromSheet(ss, props);
+
+  if (action === 'getPengaturan') {
+    const settings = getSettingsMap(ss);
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'ok',
+      adminPin: adminPin,
+      settings: settings
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+
+  if (action === 'getKomisi') {
+    const kSheet = ss.getSheetByName('Komisi');
+    if (!kSheet || kSheet.getLastRow() &lt;= 1) {
+      return ContentService.createTextOutput(JSON.stringify({ status: 'ok', data: [] })).setMimeType(ContentService.MimeType.JSON);
+    }
+    const kData = kSheet.getDataRange().getValues();
+    const kHeaders = kData[0];
+    const idxKId = findColumnIndex(kHeaders, ['id_komisi', 'id'], 0);
+    const idxKUrut = findColumnIndex(kHeaders, ['nomor_urut', 'urut'], 1);
+    const idxKNama = findColumnIndex(kHeaders, ['nama_komisi', 'komisi', 'nama'], 2);
+    const idxKUnsur = findColumnIndex(kHeaders, ['ketentuan_unsur_utusan', 'unsur', 'ketentuan'], 3);
+    const idxKRoom = findColumnIndex(kHeaders, ['ruangan_sidang', 'ruangan', 'tempat'], 4);
+    const idxKKuota = findColumnIndex(kHeaders, ['kuota_default_dpd', 'kuota'], 5);
+
+    const kList = [];
+    for (let i = 1; i &lt; kData.length; i++) {
+      const namaKom = String(kData[i][idxKNama] || '').trim();
+      if (namaKom) {
+        kList.push({
+          idKomisi: String(kData[i][idxKId] || ('kom-' + i)).trim(),
+          nomorUrut: Number(kData[i][idxKUrut] || i),
+          name: namaKom,
+          unsur: idxKUnsur &lt; kHeaders.length ? String(kData[i][idxKUnsur] || '').trim() : '',
+          room: idxKRoom &lt; kHeaders.length ? String(kData[i][idxKRoom] || '').trim() : '',
+          kuota: idxKKuota &lt; kHeaders.length ? Number(kData[i][idxKKuota] || 0) : 0
         });
       }
     }
-    return ContentService.createTextOutput(JSON.stringify({ status: 'ok', scannerEnabled, scannerDisabledMsg, disabledCommissions, data: list })).setMimeType(ContentService.MimeType.JSON);
+    kList.sort((a, b) =&gt; a.nomorUrut - b.nomorUrut);
+    return ContentService.createTextOutput(JSON.stringify({ status: 'ok', data: kList })).setMimeType(ContentService.MimeType.JSON);
   }
-  
-  const logSheet = ss.getSheetByName('LogPresensi');
-  if (!logSheet) return ContentService.createTextOutput(JSON.stringify({ status: 'ok', scannerEnabled, scannerDisabledMsg, disabledCommissions, data: [] })).setMimeType(ContentService.MimeType.JSON);
+
+  if (action === 'getPeserta') {
+    const sheet = getParticipantSheet(ss, reqSheetName);
+    if (!sheet) return ContentService.createTextOutput(JSON.stringify({ status: 'ok', adminPin, scannerEnabled, scannerDisabledMsg, disabledCommissions, data: [] })).setMimeType(ContentService.MimeType.JSON);
+    const data = sheet.getDataRange().getValues();
+    if (data.length &lt;= 1) return ContentService.createTextOutput(JSON.stringify({ status: 'ok', adminPin, scannerEnabled, scannerDisabledMsg, disabledCommissions, data: [] })).setMimeType(ContentService.MimeType.JSON);
+
+    const headers = data[0];
+    const idxId = findColumnIndex(headers, ['no_registrasi', 'no registrasi', 'id', 'kode'], 0);
+    const idxPayload = findColumnIndex(headers, ['payload_qr', 'payload'], 1);
+    const idxName = findColumnIndex(headers, ['nama_lengkap', 'nama'], 2);
+    const idxGender = findColumnIndex(headers, ['jenis_kelamin'], 3);
+    const idxOrigin = findColumnIndex(headers, ['asal_dpd_unit', 'asal', 'utusan', 'instansi'], 6);
+    const idxKomisiId = findColumnIndex(headers, ['id_komisi'], 7);
+    const idxKomisi = findColumnIndex(headers, ['nama_komisi', 'komisi'], 8);
+    const idxRoom = findColumnIndex(headers, ['ruangan_sidang', 'ruangan'], 9);
+    const idxPhone = findColumnIndex(headers, ['nomor_hp_wa', 'hp', 'wa'], 12);
+    const idxEmail = findColumnIndex(headers, ['email_peserta', 'email'], 13);
+    const idxPhoto = findColumnIndex(headers, ['link_foto_drive', 'foto', 'photo'], 14);
+    const idxVerif = findColumnIndex(headers, ['status_verifikasi', 'verifikasi'], 17);
+
+    const list = [];
+    for (let i = 1; i &lt; data.length; i++) {
+      const rawId = String(data[i][idxId] || '').trim();
+      const rawName = String(data[i][idxName] || '').trim();
+      if (rawId &amp;&amp; rawName) {
+        list.push({
+          id: rawId,
+          payloadQr: idxPayload &lt; headers.length ? String(data[i][idxPayload] || '').trim() : '',
+          name: rawName,
+          gender: idxGender &lt; headers.length ? String(data[i][idxGender] || '').trim() : '',
+          origin: String(data[i][idxOrigin] || '-').trim(),
+          commissionId: idxKomisiId &lt; headers.length ? String(data[i][idxKomisiId] || '').trim() : '',
+          commission: idxKomisi &lt; headers.length ? String(data[i][idxKomisi] || '').trim() : '',
+          room: idxRoom &lt; headers.length ? String(data[i][idxRoom] || '').trim() : '',
+          phone: idxPhone &lt; headers.length ? String(data[i][idxPhone] || '').trim() : '',
+          email: idxEmail &lt; headers.length ? String(data[i][idxEmail] || '').trim() : '',
+          photo: idxPhoto &lt; headers.length ? String(data[i][idxPhoto] || '').trim() : '',
+          verificationStatus: idxVerif &lt; headers.length ? String(data[i][idxVerif] || 'Terverifikasi').trim() : 'Terverifikasi'
+        });
+      }
+    }
+    return ContentService.createTextOutput(JSON.stringify({ status: 'ok', sheetName: sheet.getName(), adminPin, scannerEnabled, scannerDisabledMsg, disabledCommissions, data: list })).setMimeType(ContentService.MimeType.JSON);
+  }
+
+  // Ambil log terbaru dari sheet 'Presensi_QR' (hanya hasil VALID untuk layar proyektor)
+  const logSheet = ss.getSheetByName('Presensi_QR') || ss.getSheetByName('LogPresensi');
+  if (!logSheet) return ContentService.createTextOutput(JSON.stringify({ status: 'ok', adminPin, scannerEnabled, scannerDisabledMsg, disabledCommissions, data: [] })).setMimeType(ContentService.MimeType.JSON);
   const lastRow = logSheet.getLastRow();
   if (lastRow &lt;= 1) {
-    return ContentService.createTextOutput(JSON.stringify({ status: 'ok', scannerEnabled, scannerDisabledMsg, disabledCommissions, data: [] })).setMimeType(ContentService.MimeType.JSON);
+    return ContentService.createTextOutput(JSON.stringify({ status: 'ok', adminPin, scannerEnabled, scannerDisabledMsg, disabledCommissions, data: [] })).setMimeType(ContentService.MimeType.JSON);
   }
-  const startRow = Math.max(2, lastRow - 49);
-  const rows = logSheet.getRange(startRow, 1, lastRow - startRow + 1, 6).getValues();
-  const logs = rows.reverse().map(r =&gt; ({
-    uid: String(r[1]) + '_' + String(r[5]) + '_' + String(r[0]),
-    time: String(r[0]),
-    id: String(r[1]),
-    name: String(r[2]),
-    origin: String(r[3]),
-    photo: String(r[4] || ''),
-    commission: String(r[5] || 'Rapat Pleno')
-  }));
-  return ContentService.createTextOutput(JSON.stringify({ status: 'ok', scannerEnabled, scannerDisabledMsg, disabledCommissions, data: logs })).setMimeType(ContentService.MimeType.JSON);
+
+  const photoMap = {};
+  const pSheet = getParticipantSheet(ss, 'Peserta');
+  if (pSheet &amp;&amp; pSheet.getLastRow() &gt; 1) {
+    const pData = pSheet.getDataRange().getValues();
+    const pHeaders = pData[0];
+    const pIdxId = findColumnIndex(pHeaders, ['no_registrasi', 'id'], 0);
+    const pIdxPhoto = findColumnIndex(pHeaders, ['link_foto_drive', 'foto'], 14);
+    for (let j = 1; j &lt; pData.length; j++) {
+      const k = String(pData[j][pIdxId] || '').trim().toUpperCase();
+      if (k &amp;&amp; pIdxPhoto &lt; pHeaders.length) photoMap[k] = String(pData[j][pIdxPhoto] || '').trim();
+    }
+  }
+
+  const startRow = Math.max(2, lastRow - 99);
+  const numCols = Math.min(12, logSheet.getLastColumn());
+  const rows = logSheet.getRange(startRow, 1, lastRow - startRow + 1, numCols).getValues();
+  const logs = [];
+  for (let rIdx = rows.length - 1; rIdx &gt;= 0; rIdx--) {
+    const r = rows[rIdx];
+    const hasilScan = String(r[9] || 'VALID').trim().toUpperCase();
+    if (hasilScan === 'DUPLIKAT') continue;
+    const regId = String(r[2] || '').trim();
+    logs.push({
+      uid: String(r[0] || (regId + '_' + r[1])),
+      time: String(r[1] || ''),
+      id: regId,
+      name: String(r[3] || ''),
+      origin: String(r[4] || ''),
+      commission: String(r[5] || ''),
+      room: String(r[6] || ''),
+      session: String(r[7] || 'Pembukaan'),
+      verificationStatus: String(r[8] || 'Terverifikasi'),
+      scanResult: hasilScan,
+      photo: photoMap[regId.toUpperCase()] || ''
+    });
+  }
+  return ContentService.createTextOutput(JSON.stringify({ status: 'ok', adminPin, scannerEnabled, scannerDisabledMsg, disabledCommissions, data: logs })).setMimeType(ContentService.MimeType.JSON);
 }
 
 function doPost(e) {
@@ -979,7 +1233,35 @@ function doPost(e) {
   const payload = JSON.parse(e.postData.contents);
   const props = PropertiesService.getScriptProperties();
 
-  // 0. Kontrol Status Aktif/Nonaktif Scanner Global &amp; Per Komisi oleh Admin
+  if (payload.type === 'setAdminPin') {
+    const newPin = String(payload.pin || '').trim();
+    if (newPin) {
+      props.setProperty('ADMIN_PIN', newPin);
+      let setSheet = ss.getSheetByName('Pengaturan');
+      if (!setSheet) {
+        setSheet = ss.insertSheet('Pengaturan');
+        setSheet.appendRow(['Kunci_Pengaturan', 'Nilai_Pengaturan', 'Keterangan']);
+      }
+      const lastR = setSheet.getLastRow();
+      let updatedRow = false;
+      if (lastR &gt; 1) {
+        const keys = setSheet.getRange(2, 1, lastR - 1, 1).getValues();
+        for (let i = 0; i &lt; keys.length; i++) {
+          const kName = String(keys[i][0] || '').trim();
+          if (kName === 'adminPin' || kName === 'adminPassword' || kName === 'pinAdmin') {
+            setSheet.getRange(i + 2, 2).setValue(newPin);
+            updatedRow = true;
+            break;
+          }
+        }
+      }
+      if (!updatedRow) {
+        setSheet.appendRow(['adminPin', newPin, 'Password / PIN Autentikasi Admin Presensi QR']);
+      }
+    }
+    return ContentService.createTextOutput(JSON.stringify({ status: 'pin_updated' })).setMimeType(ContentService.MimeType.JSON);
+  }
+
   if (payload.type === 'setScannerStatus') {
     if (typeof payload.enabled === 'boolean') {
       props.setProperty('SCANNER_ENABLED', payload.enabled ? 'true' : 'false');
@@ -991,39 +1273,52 @@ function doPost(e) {
     return ContentService.createTextOutput(JSON.stringify({ status: 'updated' })).setMimeType(ContentService.MimeType.JSON);
   }
 
-  // 1. Pendaftaran Peserta Baru -&gt; Simpan ke Sheet 'Peserta', Backup JSON ke Google Drive &amp; Kirim Email QR
   if (payload.type === 'registerParticipant') {
-    let pSheet = ss.getSheetByName('Peserta');
+    let pSheet = getParticipantSheet(ss, payload.sheetName || 'Peserta');
     if (!pSheet) {
       pSheet = ss.insertSheet('Peserta');
-      pSheet.appendRow(['ID', 'Nama', 'Utusan', 'FotoURL', 'NoHP', 'Email', 'WaktuDaftar']);
+      pSheet.appendRow(['No_Registrasi', 'Payload_QR', 'Nama_Lengkap', 'Jenis_Kelamin', 'Jenjang_Anggota', 'Tingkat_Delegasi', 'Asal_DPD_Unit', 'ID_Komisi', 'Nama_Komisi', 'Ruangan_Sidang', 'Bidang', 'Jabatan', 'Nomor_HP_WA', 'Email_Peserta', 'Link_Foto_Drive', 'Link_Surat_Tugas_PDF', 'Nama_File_PDF', 'Status_Verifikasi', 'Status_Presensi', 'Waktu_Presensi_Akhir', 'Didaftarkan_Oleh', 'Waktu_Daftar', 'Waktu_Verifikasi']);
     }
-    const waktuDaftar = new Date().toLocaleString('id-ID');
-    pSheet.appendRow([payload.id, payload.name, payload.origin, payload.photo || '', payload.phone || '', payload.email || '', waktuDaftar]);
+    const nowStr = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'dd MMM yyyy, HH.mm');
+    const qrPayloadText = payload.payloadQr || (payload.id + '|' + payload.name + '|' + payload.origin + '|' + (payload.commission || ''));
+    pSheet.appendRow([
+      payload.id,
+      qrPayloadText,
+      payload.name,
+      payload.gender || '-',
+      '-',
+      'Wilayah',
+      payload.origin,
+      payload.commissionId || '-',
+      payload.commission || '-',
+      payload.room || '-',
+      '-',
+      'Peserta',
+      payload.phone || '',
+      payload.email || '',
+      payload.photo || '',
+      '-',
+      '-',
+      'Terverifikasi',
+      'Belum Hadir',
+      '-',
+      'Aplikasi-Web-Presensi',
+      nowStr,
+      nowStr
+    ]);
 
-    // Simpan arsip JSON ke folder Google Drive
-    try {
-      const folderName = 'Database_PresensiQR_Drive';
-      const folders = DriveApp.getFoldersByName(folderName);
-      const folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
-      folder.createFile(payload.id + '_' + payload.name + '.json', JSON.stringify(payload, null, 2), MimeType.PLAIN_TEXT);
-    } catch (errDrive) {}
-
-    // Kirim Kartu QR Code ke Email Peserta
     if (payload.email) {
       try {
-        const qrImgUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&amp;data=' + encodeURIComponent(payload.id);
+        const qrImgUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&amp;data=' + encodeURIComponent(qrPayloadText);
         const htmlBody = '&lt;div style="font-family:sans-serif;max-width:520px;margin:auto;border:1px solid #e2e8f0;border-radius:16px;padding:24px"&gt;' +
           '&lt;h2 style="color:#0f172a;margin-top:0"&gt;Kartu QR Code Presensi Peserta&lt;/h2&gt;' +
           '&lt;p&gt;Halo &lt;strong&gt;' + payload.name + '&lt;/strong&gt;,&lt;/p&gt;' +
-          '&lt;p&gt;Berikut adalah QR Code presensi Anda untuk acara &lt;strong&gt;' + (payload.eventTitle || 'Rapat Pleno &amp; Sidang Komisi') + '&lt;/strong&gt;:&lt;/p&gt;' +
+          '&lt;p&gt;Berikut adalah QR Code presensi Anda untuk &lt;strong&gt;' + (payload.commission || 'Sidang Komisi') + '&lt;/strong&gt; (' + (payload.room || '') + '):&lt;/p&gt;' +
           '&lt;div style="text-align:center;margin:20px 0;padding:16px;background:#f8fafc;border-radius:12px"&gt;' +
           '&lt;img src="' + qrImgUrl + '" alt="QR Code" style="width:220px;height:220px"/&gt;' +
           '&lt;div style="font-family:monospace;font-size:18px;font-weight:bold;margin-top:10px"&gt;' + payload.id + '&lt;/div&gt;' +
           '&lt;div style="color:#475569;font-size:13px"&gt;' + payload.origin + '&lt;/div&gt;' +
-          '&lt;/div&gt;' +
-          '&lt;p style="font-size:12px;color:#64748b"&gt;Tunjukkan QR Code ini ke kamera petugas saat memasuki ruang pleno maupun ruang sidang komisi.&lt;/p&gt;' +
-          '&lt;/div&gt;';
+          '&lt;/div&gt;&lt;/div&gt;';
         MailApp.sendEmail({
           to: payload.email,
           subject: 'QR Code Presensi - ' + payload.name + ' (' + payload.id + ')',
@@ -1034,26 +1329,76 @@ function doPost(e) {
     return ContentService.createTextOutput(JSON.stringify({ status: 'registered' })).setMimeType(ContentService.MimeType.JSON);
   }
 
-  // 2. Log Kehadiran Hasil Scan QR
   let disabledCommissions = [];
   try { disabledCommissions = JSON.parse(props.getProperty('DISABLED_COMMISSIONS') || '[]'); } catch (err) {}
   if (props.getProperty('SCANNER_ENABLED') === 'false' || disabledCommissions.indexOf(payload.commission) !== -1) {
     return ContentService.createTextOutput(JSON.stringify({ status: 'disabled' })).setMimeType(ContentService.MimeType.JSON);
   }
-  let logSheet = ss.getSheetByName('LogPresensi');
+
+  let logSheet = ss.getSheetByName('Presensi_QR');
   if (!logSheet) {
-    logSheet = ss.insertSheet('LogPresensi');
-    logSheet.appendRow(['Waktu', 'ID', 'Nama', 'Utusan', 'FotoURL', 'Komisi']);
+    logSheet = ss.insertSheet('Presensi_QR');
+    logSheet.appendRow(['ID_Log', 'Waktu_Scan', 'No_Registrasi', 'Nama_Peserta', 'Asal_DPD_Unit', 'Nama_Komisi', 'Ruangan_Sidang', 'Sesi_Presensi', 'Status_Verifikasi', 'Hasil_Scan', 'Perangkat_Petugas', 'Keterangan']);
   }
+
+  const sesiPresensi = payload.session || 'Pembukaan';
+  const komisiNama = payload.commission || 'Komisi Struktur dan Kapital';
+  const ruanganSidang = payload.room || '-';
+  const waktuWIB = formatWIBTimestamp(new Date());
+  const idLog = 'LOG-' + Date.now() + Math.floor(Math.random() * 1000);
+
+  let isDuplicate = false;
+  const lastLogRow = logSheet.getLastRow();
+  if (lastLogRow &gt; 1) {
+    const existing = logSheet.getRange(2, 3, lastLogRow - 1, 8).getValues();
+    for (let i = existing.length - 1; i &gt;= 0; i--) {
+      if (String(existing[i][0]).trim().toUpperCase() === String(payload.id).trim().toUpperCase() &amp;&amp;
+          String(existing[i][3]).trim() === komisiNama &amp;&amp;
+          String(existing[i][5]).trim() === sesiPresensi &amp;&amp;
+          String(existing[i][7]).trim().toUpperCase() === 'VALID') {
+        isDuplicate = true;
+        break;
+      }
+    }
+  }
+
+  const hasilScan = isDuplicate ? 'DUPLIKAT' : 'VALID';
+  const keterangan = isDuplicate ? 'Peserta sudah melakukan scan pada sesi ini' : 'Presensi QR berhasil dicatat';
+
   logSheet.appendRow([
-    payload.time || new Date().toLocaleTimeString('id-ID'),
+    idLog,
+    waktuWIB,
     payload.id,
     payload.name,
     payload.origin,
-    payload.photo || '',
-    payload.commission || 'Rapat Pleno'
+    komisiNama,
+    ruanganSidang,
+    sesiPresensi,
+    payload.verificationStatus || 'Terverifikasi',
+    hasilScan,
+    payload.device || 'Portal-Web-Presensi',
+    keterangan
   ]);
-  return ContentService.createTextOutput(JSON.stringify({ status: 'success' })).setMimeType(ContentService.MimeType.JSON);
+
+  if (!isDuplicate) {
+    const pSheet = getParticipantSheet(ss, 'Peserta');
+    if (pSheet &amp;&amp; pSheet.getLastRow() &gt; 1) {
+      const pData = pSheet.getDataRange().getValues();
+      const pHeaders = pData[0];
+      const pIdxId = findColumnIndex(pHeaders, ['no_registrasi', 'id'], 0);
+      const pIdxStatus = findColumnIndex(pHeaders, ['status_presensi'], 18);
+      const pIdxLastTime = findColumnIndex(pHeaders, ['waktu_presensi_akhir'], 19);
+      for (let r = 1; r &lt; pData.length; r++) {
+        if (String(pData[r][pIdxId] || '').trim().toUpperCase() === String(payload.id).trim().toUpperCase()) {
+          pSheet.getRange(r + 1, pIdxStatus + 1).setValue('Hadir (' + sesiPresensi + ')');
+          pSheet.getRange(r + 1, pIdxLastTime + 1).setValue(waktuWIB);
+          break;
+        }
+      }
+    }
+  }
+
+  return ContentService.createTextOutput(JSON.stringify({ status: isDuplicate ? 'duplicate' : 'success', idLog: idLog })).setMimeType(ContentService.MimeType.JSON);
 }</pre>
                 </div>
             </div>
@@ -1069,44 +1414,159 @@ function doPost(e) {
     <!-- ===================================================================== -->
     <script>
         // =====================================================================
-        // 1. STATE & DATA DEFAULT APLIKASI
+        // 1. STATE GLOBAL APLIKASI & DATA DEFAULT (8 KOMISI & 4 SESI ACARA)
         // =====================================================================
-        const DEFAULT_PARTICIPANTS = [
-            { id: 'PST-001', name: 'Dr. H. Ahmad Fauzi, M.Si.', origin: 'DPW DKI Jakarta', phone: '081211110001', email: 'ahmad.fauzi@example.com', photo: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=400&h=400&fit=crop&crop=face' },
-            { id: 'PST-002', name: 'Hj. Siti Rahmawati, S.H., M.H.', origin: 'DPW Jawa Barat', phone: '081211110002', email: 'siti.rahma@example.com', photo: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&h=400&fit=crop&crop=face' },
-            { id: 'PST-003', name: 'Prof. Dr. Budi Santoso', origin: 'DPW Jawa Tengah', phone: '081211110003', email: 'budi.santoso@example.com', photo: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400&h=400&fit=crop&crop=face' },
-            { id: 'PST-004', name: 'Nadia Putri Kusuma, M.Kom.', origin: 'DPW DI Yogyakarta', phone: '081211110004', email: 'nadia.putri@example.com', photo: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=400&h=400&fit=crop&crop=face' },
-            { id: 'PST-005', name: 'Ir. Hendra Wijaya, M.T.', origin: 'DPW Jawa Timur', phone: '081211110005', email: 'hendra.wijaya@example.com', photo: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=400&h=400&fit=crop&crop=face' }
-        ];
-
         const DEFAULT_COMMISSIONS = [
-            'Rapat Pleno',
-            'Komisi A',
-            'Komisi B',
-            'Komisi C',
-            'Komisi D',
-            'Komisi E',
-            'Komisi F',
-            'Komisi G',
-            'Komisi H'
+            'Komisi Struktur dan Kapital',
+            'Komisi Digital',
+            'Komisi Elektoral',
+            'Komisi Sosial',
+            'Bidang Jaringan Strategis',
+            'Komisi Anggota',
+            'Komisi MPW',
+            'Komisi DSW'
         ];
 
-        let participants = JSON.parse(localStorage.getItem('qr_participants') || 'null') || [...DEFAULT_PARTICIPANTS];
-        let attendanceLogs = JSON.parse(localStorage.getItem('qr_attendance_logs') || '[]');
-        let commissions = JSON.parse(localStorage.getItem('qr_commissions') || 'null') || [...DEFAULT_COMMISSIONS];
-        let activeCommission = localStorage.getItem('qr_active_commission') || commissions[0];
-        let projectorFilterCommission = 'ALL';
-        let gasWebAppUrl = localStorage.getItem('qr_gas_url') || '';
+        const DEFAULT_COMMISSION_ROOMS = {
+            'Komisi Struktur dan Kapital': 'Ballroom (Lantai 1)',
+            'Komisi Digital': 'Horison 6 (Lantai 2)',
+            'Komisi Elektoral': 'Horison 10 (Lantai 2)',
+            'Komisi Sosial': 'Horison 7 (Lantai 2)',
+            'Bidang Jaringan Strategis': 'Horison 9 (Lantai 2)',
+            'Komisi Anggota': 'Horison 8 (Lantai 2)',
+            'Komisi MPW': 'Horison 2 (Lantai 1)',
+            'Komisi DSW': 'Horison 1 (Lantai 1)'
+        };
 
-        // Tampilan & Logo Proyektor (Default + Per Komisi)
+        const DEFAULT_COMMISSION_IDS = {
+            'Komisi Struktur dan Kapital': 'kom-1',
+            'Komisi Digital': 'kom-2',
+            'Komisi Elektoral': 'kom-3',
+            'Komisi Sosial': 'kom-4',
+            'Bidang Jaringan Strategis': 'kom-5',
+            'Komisi Anggota': 'kom-6',
+            'Komisi MPW': 'kom-7',
+            'Komisi DSW': 'kom-8'
+        };
+
+        const DEFAULT_SESSIONS = [
+            'Pembukaan',
+            'Sidang Komisi',
+            'Sidang Pleno dan Penutupan',
+            'Sidang Komisi Lanjutan'
+        ];
+
+        const DEFAULT_PARTICIPANTS = [
+            {
+                id: '148944',
+                payloadQr: '148944|H. Hadi Santoso, S.T., M.Si.|DPW PKS Jawa Tengah|Komisi Struktur dan Kapital',
+                name: 'H. Hadi Santoso, S.T., M.Si.',
+                origin: 'DPW PKS Jawa Tengah',
+                commissionId: 'kom-1',
+                commission: 'Komisi Struktur dan Kapital',
+                room: 'Ballroom (Lantai 1)',
+                phone: '089645243',
+                email: 'hadist@pksjateng.id',
+                verificationStatus: 'Terverifikasi',
+                photo: ''
+            },
+            {
+                id: '704445',
+                payloadQr: '704445|Ahmad Fauzi, S.Kom.|DPD Kota Semarang|Komisi Digital',
+                name: 'Ahmad Fauzi, S.Kom.',
+                origin: 'DPD Kota Semarang',
+                commissionId: 'kom-2',
+                commission: 'Komisi Digital',
+                room: 'Horison 6 (Lantai 2)',
+                phone: '081298765432',
+                email: 'fauzi@email.com',
+                verificationStatus: 'Terverifikasi',
+                photo: ''
+            },
+            {
+                id: '331820',
+                payloadQr: '331820|Dr. Siti Rahmawati, M.Pd.|DPD Kabupaten Banyumas|Komisi Pemberdayaan Perempuan dan Keluarga',
+                name: 'Dr. Siti Rahmawati, M.Pd.',
+                origin: 'DPD Kabupaten Banyumas',
+                commissionId: 'kom-5',
+                commission: 'Komisi Pemberdayaan Perempuan dan Keluarga',
+                room: 'Sindoro 1 (Lantai 3)',
+                phone: '085712349876',
+                email: 'siti.rahma@email.com',
+                verificationStatus: 'Terverifikasi',
+                photo: ''
+            },
+            {
+                id: '519042',
+                payloadQr: '519042|Ir. Budi Prasetyo|DPD Kota Surakarta|Komisi Ekonomi dan Kesejahteraan Rakyat',
+                name: 'Ir. Budi Prasetyo',
+                origin: 'DPD Kota Surakarta',
+                commissionId: 'kom-7',
+                commission: 'Komisi Ekonomi dan Kesejahteraan Rakyat',
+                room: 'Sumbing 1 (Lantai 3)',
+                phone: '081345671234',
+                email: 'budi.pras@email.com',
+                verificationStatus: 'Terverifikasi',
+                photo: ''
+            },
+            {
+                id: '882104',
+                payloadQr: '882104|Nurul Hidayah, S.H., M.H.|DPD Kabupaten Magelang|Komisi Hukum dan Advokasi',
+                name: 'Nurul Hidayah, S.H., M.H.',
+                origin: 'DPD Kabupaten Magelang',
+                commissionId: 'kom-8',
+                commission: 'Komisi Hukum dan Advokasi',
+                room: 'Sumbing 2 (Lantai 3)',
+                phone: '082233445566',
+                email: 'nurul.hidayah@email.com',
+                verificationStatus: 'Terverifikasi',
+                photo: ''
+            }
+        ];
+
+        function safeLoadJSON(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch (e) {
+                return fallback;
+            }
+        }
+
+        let commissions = safeLoadJSON('qr_commissions', [...DEFAULT_COMMISSIONS]);
+        let commissionRooms = safeLoadJSON('qr_commission_rooms', { ...DEFAULT_COMMISSION_ROOMS });
+        let commissionIds = safeLoadJSON('qr_commission_ids', { ...DEFAULT_COMMISSION_IDS });
+        let eventSessions = safeLoadJSON('qr_event_sessions', [...DEFAULT_SESSIONS]);
+        let participants = safeLoadJSON('qr_participants', [...DEFAULT_PARTICIPANTS]);
+        let attendanceLogs = safeLoadJSON('qr_attendance_logs', []);
+
+        let activeCommission = localStorage.getItem('qr_active_commission') || commissions[0];
+        let activeSession = localStorage.getItem('qr_active_session') || eventSessions[0];
+        let linkGeneratorSession = eventSessions[0];
+        let projectorFilterCommission = 'ALL';
+        let projectorFilterSession = 'ALL';
+
+        let gasWebAppUrl = localStorage.getItem('qr_gas_url') || '';
+        let gasParticipantSheetName = localStorage.getItem('qr_gas_participant_sheet') || 'Peserta';
+        let directGoogleSheetUrl = localStorage.getItem('qr_direct_gsheet_url') || '';
+        let pollingIntervalId = null;
+
+        let adminPin = localStorage.getItem('qr_admin_pin') || '123456';
+        let isAdminAuthenticated = sessionStorage.getItem('qr_admin_auth') === 'true';
+        let scannerEnabled = localStorage.getItem('qr_scanner_enabled') !== 'false';
+        let scannerDisabledMessage = localStorage.getItem('qr_scanner_disabled_msg') || 'Sesi pemindaian QR Code saat ini sedang dinonaktifkan oleh Admin Panitia.';
+        let disabledCommissions = safeLoadJSON('qr_disabled_commissions', []);
+        let editingCommissionIndex = -1;
+
+        let scannerSizeConfig = safeLoadJSON('qr_scanner_size_config', { areaSize: 'xlarge', qrbox: 460 });
+
         let eventSubtitle = localStorage.getItem('qr_event_subtitle') || 'SELAMAT DATANG';
         let eventTitle = localStorage.getItem('qr_event_title') || 'RAPAT PLENO & SIDANG KOMISI';
         let customLogoData = localStorage.getItem('qr_custom_logo') || '';
-        let commissionAppearances = JSON.parse(localStorage.getItem('qr_commission_appearances') || '{}');
+        let commissionAppearances = safeLoadJSON('qr_commission_appearances', {});
         let editingAppearanceTarget = 'ALL';
 
-        // Pengaturan Suara Notifikasi
-        let soundConfig = JSON.parse(localStorage.getItem('qr_sound_config') || 'null') || {
+        let soundConfig = safeLoadJSON('qr_sound_config', {
             enabled: true,
             mode: 'tone_tts',
             toneType: 'chime',
@@ -1118,117 +1578,92 @@ function doPost(e) {
             eqTreble: 0,
             customAudioData: '',
             customAudioLabel: ''
-        };
-        if (typeof soundConfig.eqBass !== 'number') soundConfig.eqBass = 0;
-        if (typeof soundConfig.eqTreble !== 'number') soundConfig.eqTreble = 0;
-        let scannerEnabled = localStorage.getItem('qr_scanner_enabled') !== 'false';
-        let disabledCommissions = JSON.parse(localStorage.getItem('qr_disabled_commissions') || '[]');
-        let scannerDisabledMessage = localStorage.getItem('qr_scanner_disabled_msg') || 'Sesi pemindaian QR Code saat ini sedang dinonaktifkan oleh Admin Panitia.';
+        });
 
-        // Keamanan PIN Admin
-        let adminPin = localStorage.getItem('qr_admin_pin') || '123456';
-        let isAdminAuthenticated = sessionStorage.getItem('qr_admin_auth') === 'true';
-
-        // Pengaturan Ukuran Area & Kotak Bidik Kamera QR
-        let scannerSizeConfig = JSON.parse(localStorage.getItem('qr_scanner_size_config') || 'null') || {
-            areaSize: 'large',
-            qrbox: 320
-        };
-
-        // State Kamera HTML5-QRCode & Polling
         let html5QrCode = null;
         let isCameraRunning = false;
         let preferredFacingMode = 'environment';
         let recentScanCooldown = {};
         let lastDisplayedSpotlightUid = '';
-        let pollingIntervalId = null;
         let participantSearchQuery = '';
-        let editingCommissionIndex = -1;
 
         // =====================================================================
-        // 2. UTILITAS UMUM, TOAST, CLIPBOARD & GAMBAR GOOGLE DRIVE
+        // 2. FUNGSI BANTUAN UMUM (SANITASI, URL GAMBAR DRIVE, CLIPBOARD, TOAST)
         // =====================================================================
         function escapeHtml(str) {
-            return String(str || '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
+            return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
         }
 
         function escapeJs(str) {
-            return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-        }
-
-        function getAvatarFallback(name) {
-            const label = encodeURIComponent(String(name || 'Peserta').trim());
-            return `https://ui-avatars.com/api/?name=${label}&background=f59e0b&color=0f172a&size=256&bold=true`;
+            return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"');
         }
 
         function normalizeImageUrl(url) {
-            const clean = String(url || '').trim();
-            if (!clean) return '';
-            const driveMatch = clean.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([a-zA-Z0-9_-]+)/);
+            const raw = String(url || '').trim();
+            if (!raw || raw === '-') return '';
+            const driveMatch = raw.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
             if (driveMatch && driveMatch[1]) {
                 return `https://lh3.googleusercontent.com/d/${driveMatch[1]}`;
             }
-            return clean;
+            return raw;
         }
 
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            if (!container) return;
-            const styles = {
-                success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
-                error: 'bg-rose-950/95 border-rose-500/50 text-rose-200',
-                warning: 'bg-amber-950/95 border-amber-500/50 text-amber-200',
-                info: 'bg-slate-900/95 border-slate-700 text-slate-200'
-            };
-            const icons = {
-                success: 'fa-circle-check text-emerald-400',
-                error: 'fa-circle-exclamation text-rose-400',
-                warning: 'fa-triangle-exclamation text-amber-400',
-                info: 'fa-circle-info text-amber-400'
-            };
-            const toast = document.createElement('div');
-            toast.className = `pointer-events-auto border rounded-2xl px-4 py-3 shadow-2xl backdrop-blur-md flex items-start gap-3 text-xs sm:text-sm font-medium transition-all duration-300 ${styles[type] || styles.info}`;
-            toast.innerHTML = `
-                <i class="fa-solid ${icons[type] || icons.info} mt-0.5 text-base shrink-0"></i>
-                <div class="flex-1">${escapeHtml(message)}</div>
-            `;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transform = 'translateY(-8px)';
-                setTimeout(() => toast.remove(), 300);
-            }, 3500);
+        function getAvatarFallback(name) {
+            const initials = encodeURIComponent((String(name || 'P').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('') || 'P').toUpperCase());
+            return `https://ui-avatars.com/api/?name=${initials}&background=f59e0b&color=0f172a&bold=true&size=256`;
         }
 
         function copyTextToClipboard(text, successMsg = 'Tautan berhasil disalin!') {
             const ta = document.createElement('textarea');
             ta.value = text;
             ta.style.position = 'fixed';
-            ta.style.left = '-9999px';
+            ta.style.opacity = '0';
             document.body.appendChild(ta);
             ta.select();
             try {
                 document.execCommand('copy');
                 showToast(successMsg, 'success');
             } catch (e) {
-                showToast('Gagal menyalin teks secara otomatis.', 'error');
+                showToast('Gagal menyalin teks ke clipboard.', 'error');
             }
             document.body.removeChild(ta);
         }
 
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const styles = {
+                success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-200',
+                error: 'bg-rose-950/95 border-rose-500/60 text-rose-200',
+                warning: 'bg-amber-950/95 border-amber-500/60 text-amber-200',
+                info: 'bg-slate-900/95 border-slate-700 text-slate-200'
+            };
+            const icons = {
+                success: 'fa-circle-check text-emerald-400',
+                error: 'fa-circle-xmark text-rose-400',
+                warning: 'fa-triangle-exclamation text-amber-400',
+                info: 'fa-circle-info text-sky-400'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto border backdrop-blur-md px-4 py-3 rounded-2xl shadow-2xl text-xs sm:text-sm font-semibold flex items-start gap-2.5 transition-all duration-300 ${styles[type] || styles.info}`;
+            el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} mt-0.5 shrink-0"></i><span class="flex-1">${escapeHtml(message)}</span>`;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(-6px)';
+                setTimeout(() => el.remove(), 280);
+            }, 3400);
+        }
+
         // =====================================================================
-        // 3. NAVIGASI TAB & MODE LAYAR PROYEKTOR
+        // 3. NAVIGASI TAB & MODE LAYAR PROYEKTOR PENUH
         // =====================================================================
         function switchTab(tabName) {
             const views = ['scanner', 'projector', 'add-participant', 'participants', 'cloud'];
             views.forEach(v => {
-                const el = document.getElementById(`view-${v}`);
-                if (el) el.classList.toggle('hidden', v !== tabName);
+                const section = document.getElementById(`view-${v}`);
+                if (section) section.classList.toggle('hidden', v !== tabName);
+
                 const btn = document.getElementById(`tab-btn-${v}`);
                 if (btn) {
                     if (v === tabName) {
@@ -1245,11 +1680,12 @@ function doPost(e) {
             }
 
             if (tabName === 'projector') {
+                applyEventAppearanceUI();
                 updateProjectorDisplay(false);
             } else if (tabName === 'add-participant') {
+                const addCntEl = document.getElementById('add-page-participant-count');
+                if (addCntEl) addCntEl.textContent = participants.length;
                 regenerateRandomParticipantId();
-                const cntEl = document.getElementById('add-page-participant-count');
-                if (cntEl) cntEl.textContent = participants.length;
             } else if (tabName === 'participants') {
                 renderParticipantsGrid();
             } else if (tabName === 'cloud') {
@@ -1264,25 +1700,27 @@ function doPost(e) {
         function toggleProjectorFullscreen() {
             const icon = document.getElementById('projector-fullscreen-icon');
             if (!document.fullscreenElement) {
-                document.documentElement.requestFullscreen?.().catch(() => {});
-                if (icon) icon.className = 'fa-solid fa-compress text-sm';
+                document.documentElement.requestFullscreen?.().then(() => {
+                    if (icon) icon.className = 'fa-solid fa-compress text-sm';
+                }).catch(() => {});
             } else {
-                document.exitFullscreen?.().catch(() => {});
-                if (icon) icon.className = 'fa-solid fa-expand text-sm';
+                document.exitFullscreen?.().then(() => {
+                    if (icon) icon.className = 'fa-solid fa-expand text-sm';
+                }).catch(() => {});
             }
         }
 
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
-                const proj = document.getElementById('view-projector');
-                if (proj && !proj.classList.contains('hidden') && !document.fullscreenElement) {
+                const projSection = document.getElementById('view-projector');
+                if (projSection && !projSection.classList.contains('hidden')) {
                     switchTab('scanner');
                 }
             }
         });
 
         // =====================================================================
-        // 4. MANAJEMEN KOMISI, STATUS SCANNER PER KOMISI & EDIT NAMA INLINE
+        // 4. MANAJEMEN 8 KOMISI, 4 SESI ACARA, STATUS SCANNER & EDIT INLINE
         // =====================================================================
         function isActiveCommissionScannerAllowed() {
             if (!scannerEnabled) return false;
@@ -1292,38 +1730,82 @@ function doPost(e) {
 
         function renderCommissionSelectors() {
             const scannerSel = document.getElementById('scanner-commission-select');
+            const sessionSel = document.getElementById('scanner-session-select');
             const projSel = document.getElementById('projector-commission-filter');
+            const projSessSel = document.getElementById('projector-session-filter');
             const appSel = document.getElementById('appearance-commission-select');
+            const newPCommSel = document.getElementById('new-p-commission');
+            const linkGenSessSel = document.getElementById('link-generator-session-select');
 
             if (scannerSel) {
-                scannerSel.innerHTML = commissions.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+                scannerSel.innerHTML = commissions.map(c => {
+                    const rm = commissionRooms[c] ? ` — ${commissionRooms[c]}` : '';
+                    return `<option value="${escapeHtml(c)}">${escapeHtml(c + rm)}</option>`;
+                }).join('');
                 if (!commissions.includes(activeCommission)) activeCommission = commissions[0];
                 scannerSel.value = activeCommission;
             }
+            if (sessionSel) {
+                sessionSel.innerHTML = eventSessions.map((s, idx) => `<option value="${escapeHtml(s)}">Acara ${idx + 1}: ${escapeHtml(s)}</option>`).join('');
+                if (!eventSessions.includes(activeSession)) activeSession = eventSessions[0];
+                sessionSel.value = activeSession;
+            }
+            if (linkGenSessSel) {
+                linkGenSessSel.innerHTML = eventSessions.map((s, idx) => `<option value="${escapeHtml(s)}">Acara ${idx + 1}: ${escapeHtml(s)}</option>`).join('');
+                if (!eventSessions.includes(linkGeneratorSession)) linkGeneratorSession = eventSessions[0];
+                linkGenSessSel.value = linkGeneratorSession;
+            }
             if (projSel) {
-                projSel.innerHTML = `<option value="ALL">Semua Komisi</option>` +
-                    commissions.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+                projSel.innerHTML = `<option value="ALL">Semua Komisi (${commissions.length} Tempat)</option>` +
+                    commissions.map(c => {
+                        const rm = commissionRooms[c] ? ` (${commissionRooms[c]})` : '';
+                        return `<option value="${escapeHtml(c)}">${escapeHtml(c + rm)}</option>`;
+                    }).join('');
                 projSel.value = projectorFilterCommission;
+            }
+            if (projSessSel) {
+                projSessSel.innerHTML = `<option value="ALL">Semua Sesi (4 Acara)</option>` +
+                    eventSessions.map((s, idx) => `<option value="${escapeHtml(s)}">Acara ${idx + 1}: ${escapeHtml(s)}</option>`).join('');
+                projSessSel.value = projectorFilterSession;
             }
             if (appSel) {
                 appSel.innerHTML = `<option value="ALL">Default (Semua Komisi)</option>` +
                     commissions.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
                 appSel.value = editingAppearanceTarget;
             }
+            if (newPCommSel) {
+                newPCommSel.innerHTML = commissions.map(c => {
+                    const rm = commissionRooms[c] ? ` — ${commissionRooms[c]}` : '';
+                    return `<option value="${escapeHtml(c)}">${escapeHtml(c + rm)}</option>`;
+                }).join('');
+            }
+            updateNavbarSessionBadge();
+        }
+
+        function updateNavbarSessionBadge() {
             const navText = document.getElementById('navbar-commission-text');
-            if (navText) navText.textContent = activeCommission;
+            const rm = commissionRooms[activeCommission] ? ` (${commissionRooms[activeCommission]})` : '';
+            if (navText) navText.textContent = `${activeCommission}${rm} • ${activeSession}`;
+            const quickLinkLabel = document.getElementById('quick-link-comm-label');
+            if (quickLinkLabel) quickLinkLabel.textContent = activeCommission;
         }
 
         function handleCommissionChange(val) {
             activeCommission = val;
             localStorage.setItem('qr_active_commission', activeCommission);
-            const navText = document.getElementById('navbar-commission-text');
-            if (navText) navText.textContent = activeCommission;
+            updateNavbarSessionBadge();
             applyAdminAndScannerStateUI();
             if (!isActiveCommissionScannerAllowed() && isCameraRunning) {
                 stopCamera();
             }
-            showToast(`Sesi aktif beralih ke: ${activeCommission}`, 'info');
+            showToast(`Komisi aktif: ${activeCommission} (${commissionRooms[activeCommission] || 'Ruang Sidang'})`, 'info');
+        }
+
+        function handleSessionChange(val) {
+            activeSession = val;
+            localStorage.setItem('qr_active_session', activeSession);
+            updateNavbarSessionBadge();
+            showToast(`Sesi acara aktif: ${activeSession}`, 'info');
         }
 
         function handleProjectorFilterChange(val) {
@@ -1332,18 +1814,58 @@ function doPost(e) {
             updateProjectorDisplay(false);
         }
 
+        function handleProjectorSessionFilterChange(val) {
+            projectorFilterSession = val;
+            updateProjectorDisplay(false);
+        }
+
+        function handleLinkGeneratorSessionChange(val) {
+            linkGeneratorSession = val;
+            renderCommissionLinksGrid();
+        }
+
+        function renderSessionsEditor() {
+            const grid = document.getElementById('sessions-editor-grid');
+            if (!grid) return;
+            grid.innerHTML = eventSessions.map((s, idx) => `
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 mb-1">Acara / Sesi ${idx + 1}</label>
+                    <input type="text" id="session-name-input-${idx}" value="${escapeHtml(s)}" class="w-full px-3 py-2 bg-[#111827] border border-slate-700 focus:border-sky-500 rounded-xl text-xs font-bold text-white outline-none">
+                </div>
+            `).join('');
+        }
+
+        function saveEventSessionsList() {
+            const updated = [];
+            for (let i = 0; i < 4; i++) {
+                const val = (document.getElementById(`session-name-input-${i}`)?.value || '').trim();
+                updated.push(val || DEFAULT_SESSIONS[i]);
+            }
+            eventSessions = updated;
+            localStorage.setItem('qr_event_sessions', JSON.stringify(eventSessions));
+            renderCommissionSelectors();
+            showToast('Daftar 4 sesi acara berhasil diperbarui!', 'success');
+        }
+
         function handleAddCommission(e) {
             e.preventDefault();
             const input = document.getElementById('new-commission-name');
+            const roomInput = document.getElementById('new-commission-room');
             const name = (input?.value || '').trim();
+            const room = (roomInput?.value || '').trim();
             if (!name) return;
             if (commissions.some(c => c.toLowerCase() === name.toLowerCase())) {
                 showToast('Nama komisi sudah terdaftar.', 'warning');
                 return;
             }
             commissions.push(name);
+            if (room) {
+                commissionRooms[name] = room;
+                localStorage.setItem('qr_commission_rooms', JSON.stringify(commissionRooms));
+            }
             localStorage.setItem('qr_commissions', JSON.stringify(commissions));
             if (input) input.value = '';
+            if (roomInput) roomInput.value = '';
             renderCommissionSelectors();
             renderCommissionLinksGrid();
             showToast(`Komisi "${name}" berhasil ditambahkan.`, 'success');
@@ -1400,6 +1922,16 @@ function doPost(e) {
                 delete commissionAppearances[oldName];
                 localStorage.setItem('qr_commission_appearances', JSON.stringify(commissionAppearances));
             }
+            if (commissionRooms[oldName]) {
+                commissionRooms[newName] = commissionRooms[oldName];
+                delete commissionRooms[oldName];
+                localStorage.setItem('qr_commission_rooms', JSON.stringify(commissionRooms));
+            }
+            if (commissionIds[oldName]) {
+                commissionIds[newName] = commissionIds[oldName];
+                delete commissionIds[oldName];
+                localStorage.setItem('qr_commission_ids', JSON.stringify(commissionIds));
+            }
             attendanceLogs.forEach(l => {
                 if (l.commission === oldName) l.commission = newName;
             });
@@ -1408,99 +1940,155 @@ function doPost(e) {
             renderCommissionSelectors();
             renderCommissionLinksGrid();
             renderAttendanceLogsUI();
-            applyEventAppearanceUI();
+            updateProjectorDisplay(false);
             showToast(`Nama komisi diubah menjadi "${newName}".`, 'success');
         }
 
         function deleteCommission(idx) {
             if (commissions.length <= 1) {
-                showToast('Minimal harus ada 1 komisi/sesi aktif.', 'warning');
+                showToast('Minimal harus tersisa 1 komisi/sidang.', 'warning');
                 return;
             }
-            const removed = commissions.splice(idx, 1)[0];
+            const target = commissions[idx];
+            commissions.splice(idx, 1);
             localStorage.setItem('qr_commissions', JSON.stringify(commissions));
-            disabledCommissions = disabledCommissions.filter(c => c !== removed);
+            disabledCommissions = disabledCommissions.filter(c => c !== target);
             localStorage.setItem('qr_disabled_commissions', JSON.stringify(disabledCommissions));
-            if (activeCommission === removed) activeCommission = commissions[0];
-            if (projectorFilterCommission === removed) projectorFilterCommission = 'ALL';
+            if (activeCommission === target) {
+                activeCommission = commissions[0];
+                localStorage.setItem('qr_active_commission', activeCommission);
+            }
             renderCommissionSelectors();
             renderCommissionLinksGrid();
-            showToast(`Komisi "${removed}" dihapus.`, 'info');
+            showToast(`Komisi "${target}" dihapus.`, 'info');
         }
 
         function toggleCommissionScannerEnabled(commName) {
             const idx = disabledCommissions.indexOf(commName);
             if (idx === -1) {
                 disabledCommissions.push(commName);
-                showToast(`Scanner ${commName} dinonaktifkan.`, 'warning');
             } else {
                 disabledCommissions.splice(idx, 1);
-                showToast(`Scanner ${commName} diaktifkan kembali.`, 'success');
             }
             localStorage.setItem('qr_disabled_commissions', JSON.stringify(disabledCommissions));
-            applyAdminAndScannerStateUI();
             renderCommissionLinksGrid();
+            applyAdminAndScannerStateUI();
+            if (!isActiveCommissionScannerAllowed() && isCameraRunning) {
+                stopCamera();
+            }
             pushScannerStatusToCloud();
+            const isNowDisabled = disabledCommissions.includes(commName);
+            showToast(
+                isNowDisabled ? `Scanner untuk ${commName} dinonaktifkan.` : `Scanner untuk ${commName} diaktifkan.`,
+                isNowDisabled ? 'warning' : 'success'
+            );
         }
 
-        function buildShareUrl(paramsObj) {
+        function buildShortShareUrl({ commIndex = -1, sessionIndex = -1, isProjector = false } = {}) {
             const base = window.location.href.split('?')[0];
             const sp = new URLSearchParams();
-            if (gasWebAppUrl) sp.set('gas', gasWebAppUrl);
-            Object.entries(paramsObj).forEach(([k, v]) => {
-                if (v) sp.set(k, v);
-            });
+            // Kode deployment ringkas (g=) dari URL Apps Script agar short link sangat pendek
+            if (gasWebAppUrl) {
+                const deployMatch = gasWebAppUrl.match(/\/macros\/s\/([^/]+)\/exec/);
+                if (deployMatch && deployMatch[1]) {
+                    sp.set('g', deployMatch[1]);
+                } else {
+                    sp.set('gas', gasWebAppUrl);
+                }
+            }
+            if (commIndex >= 0) {
+                sp.set('k', String(commIndex + 1)); // k=1..8
+            }
+            if (sessionIndex >= 0) {
+                sp.set('s', String(sessionIndex + 1)); // s=1..4
+            }
+            if (isProjector) {
+                sp.set('p', '1');
+            }
             const qs = sp.toString();
             return qs ? `${base}?${qs}` : base;
         }
 
-        function copyCommissionLink(commName, mode) {
-            const app = commissionAppearances[commName] || {};
-            const url = buildShareUrl({
-                komisi: commName,
-                mode: mode === 'projector' ? 'projector' : '',
-                title: mode === 'projector' ? (app.title || '') : '',
-                subtitle: mode === 'projector' ? (app.subtitle || '') : '',
-                logo: mode === 'projector' && app.logo && !app.logo.startsWith('data:') ? app.logo : ''
+        async function copyShortenedLink(longUrl, label) {
+            // Coba perpendek otomatis via is.gd (CORS-friendly) jika online, fallback ke short query URL internal
+            try {
+                if (longUrl.startsWith('http://') || longUrl.startsWith('https://')) {
+                    const controller = new AbortController();
+                    const timer = setTimeout(() => controller.abort(), 2200);
+                    const res = await fetch(`https://is.gd/create.php?format=simple&url=${encodeURIComponent(longUrl)}`, { signal: controller.signal });
+                    clearTimeout(timer);
+                    if (res.ok) {
+                        const shortUrl = (await res.text()).trim();
+                        if (shortUrl.startsWith('http')) {
+                            copyTextToClipboard(shortUrl, `${label} (${shortUrl}) berhasil disalin!`);
+                            return;
+                        }
+                    }
+                }
+            } catch (e) {}
+            copyTextToClipboard(longUrl, `${label} berhasil disalin!`);
+        }
+
+        function copyCommissionLink(commName, mode, specificSession = '') {
+            const cIdx = commissions.indexOf(commName);
+            const targetSess = specificSession || linkGeneratorSession || activeSession;
+            const sIdx = eventSessions.indexOf(targetSess);
+            const isProj = mode === 'projector';
+            const shortUrl = buildShortShareUrl({
+                commIndex: cIdx,
+                sessionIndex: sIdx,
+                isProjector: isProj
             });
-            const label = mode === 'projector' ? `Tautan Proyektor ${commName}` : `Tautan HP Scan ${commName}`;
-            copyTextToClipboard(url, `${label} berhasil disalin!`);
+            const label = isProj
+                ? `Short Link Proyektor ${commName} (${targetSess})`
+                : `Short Link HP Scan ${commName} (${targetSess})`;
+            copyShortenedLink(shortUrl, label);
         }
 
         function renderCommissionLinksGrid() {
+            renderSessionsEditor();
             const grid = document.getElementById('commission-links-grid');
             if (!grid) return;
 
-            const mainProjUrl = buildShareUrl({
-                mode: 'projector',
-                title: eventTitle,
-                subtitle: eventSubtitle,
-                logo: customLogoData && !customLogoData.startsWith('data:') ? customLogoData : ''
-            });
+            const activeSessIdx = eventSessions.indexOf(linkGeneratorSession);
+            const mainProjAllUrl = buildShortShareUrl({ isProjector: true });
+            const mainProjSessUrl = buildShortShareUrl({ sessionIndex: activeSessIdx, isProjector: true });
 
             const projectorCard = `
                 <div class="bg-[#0b0f19] border border-amber-500/40 rounded-2xl p-4 flex flex-col justify-between gap-3">
                     <div>
                         <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">Layar Utama</span>
                         <h4 class="font-bold text-sm text-white mt-1.5">Proyektor Utama (Semua Komisi)</h4>
-                        <p class="text-[11px] text-slate-400 mt-0.5">Menampilkan seluruh kehadiran gabungan secara real-time.</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Short link proyektor utama untuk semua sesi maupun khusus <strong>${escapeHtml(linkGeneratorSession)}</strong>.</p>
                     </div>
-                    <button type="button" onclick="copyTextToClipboard('${escapeJs(mainProjUrl)}', 'Tautan Proyektor Utama berhasil disalin!')" class="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-display"></i> Salin Link Proyektor Utama
-                    </button>
+                    <div class="grid grid-cols-1 gap-1.5">
+                        <button type="button" onclick="copyShortenedLink('${escapeJs(mainProjAllUrl)}', 'Short Link Proyektor Utama (Semua Acara)')" class="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-display"></i> Short Link Proyektor (Semua Acara)
+                        </button>
+                        <button type="button" onclick="copyShortenedLink('${escapeJs(mainProjSessUrl)}', 'Short Link Proyektor Utama (${escapeJs(linkGeneratorSession)})')" class="w-full py-1.5 px-3 rounded-xl bg-slate-800 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[11px] font-bold transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-link"></i> Short Link Proyektor: ${escapeHtml(linkGeneratorSession)}
+                        </button>
+                    </div>
                 </div>
             `;
 
             const commissionCards = commissions.map((c, idx) => {
                 const isDisabled = disabledCommissions.includes(c);
                 const isEditing = editingCommissionIndex === idx;
+                const roomLabel = commissionRooms[c] || 'Ruang Sidang';
+                const sessNum = activeSessIdx >= 0 ? activeSessIdx + 1 : 1;
                 return `
                     <div class="bg-[#0b0f19] border ${isDisabled ? 'border-rose-500/40' : 'border-slate-800'} rounded-2xl p-4 flex flex-col justify-between gap-3">
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0 flex-1">
-                                <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${isDisabled ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'}">
-                                    ${isDisabled ? 'Scanner Nonaktif' : 'Scanner Aktif'}
-                                </span>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${isDisabled ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'}">
+                                        ${isDisabled ? 'Scanner Nonaktif' : 'Scanner Aktif'}
+                                    </span>
+                                    <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                                        Acara ${sessNum}: ${escapeHtml(linkGeneratorSession)}
+                                    </span>
+                                </div>
                                 ${isEditing ? `
                                     <div class="flex items-center gap-1.5 mt-1.5">
                                         <input type="text" id="edit-comm-input-${idx}" value="${escapeHtml(c)}" onkeydown="if(event.key==='Enter'){event.preventDefault();saveEditCommissionName(${idx});}else if(event.key==='Escape'){cancelEditCommissionName();}" class="w-full px-2.5 py-1 bg-[#111827] border border-amber-500 rounded-lg text-xs font-bold text-white outline-none">
@@ -1514,6 +2102,7 @@ function doPost(e) {
                                             <i class="fa-solid fa-pen"></i>
                                         </button>
                                     </div>
+                                    <p class="text-[11px] text-slate-400 truncate"><i class="fa-solid fa-location-dot text-amber-400/80 mr-1"></i>${escapeHtml(roomLabel)}</p>
                                 `}
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
@@ -1528,10 +2117,10 @@ function doPost(e) {
 
                         <div class="grid grid-cols-2 gap-2">
                             <button type="button" onclick="copyCommissionLink('${escapeJs(c)}', 'scanner')" class="py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-emerald-500 text-slate-200 hover:text-slate-950 text-[11px] font-bold transition flex items-center justify-center gap-1.5">
-                                <i class="fa-brands fa-whatsapp text-emerald-400"></i> Link HP Scan
+                                <i class="fa-brands fa-whatsapp text-emerald-400"></i> Short Link Scan
                             </button>
                             <button type="button" onclick="copyCommissionLink('${escapeJs(c)}', 'projector')" class="py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-amber-500 text-slate-200 hover:text-slate-950 text-[11px] font-bold transition flex items-center justify-center gap-1.5">
-                                <i class="fa-solid fa-display text-amber-400"></i> Link Proyektor
+                                <i class="fa-solid fa-display text-amber-400"></i> Short Link Proyektor
                             </button>
                         </div>
                     </div>
@@ -1542,22 +2131,22 @@ function doPost(e) {
         }
 
         // =====================================================================
-        // 5. KEAMANAN ADMIN PIN & PENGATURAN UKURAN KAMERA QR
+        // 5. KONTROL AUTENTIKASI ADMIN, LUPA PIN & PENGUNCIAN SCANNER
         // =====================================================================
         function handleAdminUnlock(e) {
             e.preventDefault();
-            const input = document.getElementById('admin-pin-input');
-            const entered = (input?.value || '').trim();
+            const inp = document.getElementById('admin-pin-input');
+            const entered = (inp?.value || '').trim();
             if (entered === adminPin) {
                 isAdminAuthenticated = true;
                 sessionStorage.setItem('qr_admin_auth', 'true');
-                if (input) input.value = '';
+                if (inp) inp.value = '';
                 applyAdminAndScannerStateUI();
                 renderCommissionLinksGrid();
                 loadAppearanceEditorForTarget(editingAppearanceTarget);
-                showToast('Akses Admin berhasil dibuka.', 'success');
+                showToast('Autentikasi Admin berhasil!', 'success');
             } else {
-                showToast('PIN Admin salah! Silakan coba lagi.', 'error');
+                showToast('Password / PIN Admin salah!', 'error');
             }
         }
 
@@ -1589,7 +2178,7 @@ function doPost(e) {
             }
         }
 
-        function handleChangeAdminPin(e) {
+        async function handleChangeAdminPin(e) {
             e.preventDefault();
             const input = document.getElementById('new-admin-pin-input');
             const newPin = (input?.value || '').trim();
@@ -1597,7 +2186,19 @@ function doPost(e) {
             adminPin = newPin;
             localStorage.setItem('qr_admin_pin', adminPin);
             if (input) input.value = '';
-            showToast('PIN Admin baru berhasil disimpan.', 'success');
+            if (gasWebAppUrl) {
+                try {
+                    await fetch(gasWebAppUrl, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ type: 'setAdminPin', pin: adminPin })
+                    });
+                    showToast('Password/PIN Admin baru berhasil disimpan ke Sheet Pengaturan!', 'success');
+                    return;
+                } catch (err) {}
+            }
+            showToast('Password/PIN Admin baru berhasil disimpan secara lokal.', 'success');
         }
 
         function toggleScannerMasterEnabled() {
@@ -1687,8 +2288,8 @@ function doPost(e) {
         function handleScannerSizeConfigChange() {
             const areaSel = document.getElementById('scanner-area-size-select');
             const qrSlider = document.getElementById('scanner-qrbox-slider');
-            scannerSizeConfig.areaSize = areaSel?.value || 'large';
-            scannerSizeConfig.qrbox = parseInt(qrSlider?.value || '320', 10);
+            scannerSizeConfig.areaSize = areaSel?.value || 'xlarge';
+            scannerSizeConfig.qrbox = parseInt(qrSlider?.value || '460', 10);
             localStorage.setItem('qr_scanner_size_config', JSON.stringify(scannerSizeConfig));
             applyScannerSizeConfigUI();
             if (isCameraRunning) {
@@ -1713,7 +2314,7 @@ function doPost(e) {
                     xlarge: 'min-h-[620px]'
                 };
                 viewport.classList.remove('min-h-[360px]', 'min-h-[480px]', 'min-h-[620px]', 'sm:min-h-[480px]');
-                viewport.classList.add(heightMap[scannerSizeConfig.areaSize] || 'min-h-[480px]');
+                viewport.classList.add(heightMap[scannerSizeConfig.areaSize] || 'min-h-[620px]');
             }
         }
 
@@ -1824,13 +2425,8 @@ function doPost(e) {
 
         function copyCurrentTargetProjectorLink() {
             if (editingAppearanceTarget === 'ALL') {
-                const url = buildShareUrl({
-                    mode: 'projector',
-                    title: eventTitle,
-                    subtitle: eventSubtitle,
-                    logo: customLogoData && !customLogoData.startsWith('data:') ? customLogoData : ''
-                });
-                copyTextToClipboard(url, 'Tautan Proyektor Utama berhasil disalin!');
+                const url = buildShortShareUrl({ isProjector: true });
+                copyShortenedLink(url, 'Short Link Proyektor Utama berhasil disalin!');
             } else {
                 copyCommissionLink(editingAppearanceTarget, 'projector');
             }
@@ -2247,14 +2843,18 @@ function doPost(e) {
                     ? { facingMode: preferredFacingMode }
                     : { deviceId: { exact: selectedCam } };
 
-                const boxSize = scannerSizeConfig.qrbox || 320;
+                const boxSize = scannerSizeConfig.qrbox || 460;
                 document.getElementById('camera-placeholder')?.classList.add('hidden');
 
                 await html5QrCode.start(
                     cameraConfig,
                     {
                         fps: 12,
-                        qrbox: { width: boxSize, height: boxSize },
+                        qrbox: (viewfinderWidth, viewfinderHeight) => {
+                            const maxSafe = Math.max(180, Math.min(viewfinderWidth, viewfinderHeight) - 24);
+                            const size = Math.min(boxSize, maxSafe);
+                            return { width: size, height: size };
+                        },
                         aspectRatio: 1.333334
                     },
                     (decodedText) => {
@@ -2327,20 +2927,67 @@ function doPost(e) {
                 showToast('Pemindaian sedang dinonaktifkan oleh Admin.', 'warning');
                 return;
             }
-            const cleanId = String(rawCode || '').trim().toUpperCase();
+            const rawStr = String(rawCode || '').trim();
+            if (!rawStr) return;
+
+            // Mendukung format Payload_QR ("148944|Nama|Asal|Komisi") maupun No_Registrasi murni ("148944")
+            const pipeParts = rawStr.split('|').map(s => s.trim());
+            const cleanId = pipeParts[0].toUpperCase();
             if (!cleanId) return;
 
-            // Cooldown 4 detik per ID+Komisi agar tidak ter-scan berulang kali dalam 1 detik
-            const cooldownKey = `${cleanId}_${activeCommission}`;
+            // Cooldown 4 detik per ID+Komisi+Sesi agar kamera tidak double-trigger
+            const cooldownKey = `${cleanId}_${activeCommission}_${activeSession}`;
             const now = Date.now();
             if (recentScanCooldown[cooldownKey] && now - recentScanCooldown[cooldownKey] < 4000) {
                 return;
             }
             recentScanCooldown[cooldownKey] = now;
 
-            const participant = participants.find(p => String(p.id).trim().toUpperCase() === cleanId);
+            let participant = participants.find(p => String(p.id).trim().toUpperCase() === cleanId);
+            if (!participant && pipeParts.length >= 3) {
+                participant = {
+                    id: cleanId,
+                    payloadQr: rawStr,
+                    name: pipeParts[1],
+                    origin: pipeParts[2],
+                    commission: pipeParts[3] || activeCommission,
+                    room: commissionRooms[activeCommission] || '-',
+                    verificationStatus: 'Terverifikasi',
+                    photo: getAvatarFallback(pipeParts[1])
+                };
+            }
             if (!participant) {
-                showToast(`Kode QR "${cleanId}" tidak terdaftar di daftar peserta!`, 'error');
+                showToast(`No_Registrasi "${cleanId}" tidak terdaftar di sheet 'Peserta'!`, 'error');
+                return;
+            }
+
+            // Cek duplikat presensi pada Komisi & Sesi_Presensi yang sama
+            const alreadyScannedInSession = attendanceLogs.some(l =>
+                String(l.id).trim().toUpperCase() === cleanId &&
+                l.commission === activeCommission &&
+                (l.session || 'Pembukaan') === activeSession
+            );
+            if (alreadyScannedInSession) {
+                showToast(`DUPLIKAT: ${participant.name} sudah melakukan scan pada sesi "${activeSession}" di ${activeCommission}!`, 'warning');
+                if (gasWebAppUrl) {
+                    try {
+                        await fetch(gasWebAppUrl, {
+                            method: 'POST',
+                            mode: 'no-cors',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                id: participant.id,
+                                name: participant.name,
+                                origin: participant.origin,
+                                commission: activeCommission,
+                                room: commissionRooms[activeCommission] || participant.room || '-',
+                                session: activeSession,
+                                verificationStatus: participant.verificationStatus || 'Terverifikasi',
+                                device: 'Portal-Web-Presensi'
+                            })
+                        });
+                    } catch (e) {}
+                }
                 return;
             }
 
@@ -2352,15 +2999,21 @@ function doPost(e) {
                 flash.classList.add('animate-scan-flash');
             }
 
-            const timeStr = new Date().toLocaleTimeString('id-ID', { hour12: false });
+            const nowDate = new Date();
+            const timeStr = nowDate.toLocaleTimeString('id-ID', { hour12: false });
+            const roomName = commissionRooms[activeCommission] || participant.room || '-';
             const logEntry = {
-                uid: `${participant.id}_${activeCommission}_${now}`,
+                uid: `LOG-${now}-${Math.floor(Math.random() * 1000)}`,
                 time: timeStr,
                 id: participant.id,
                 name: participant.name,
                 origin: participant.origin,
                 photo: normalizeImageUrl(participant.photo) || getAvatarFallback(participant.name),
-                commission: activeCommission
+                commission: activeCommission,
+                room: roomName,
+                session: activeSession,
+                verificationStatus: participant.verificationStatus || 'Terverifikasi',
+                device: 'Portal-Web-Presensi'
             };
 
             attendanceLogs.unshift(logEntry);
@@ -2369,7 +3022,7 @@ function doPost(e) {
             playScanSuccessAudio(participant, activeCommission);
             renderAttendanceLogsUI();
             updateProjectorDisplay(true);
-            showToast(`Hadir: ${participant.name} (${activeCommission})`, 'success');
+            showToast(`Hadir: ${participant.name} • ${activeCommission} (${activeSession})`, 'success');
 
             if (gasWebAppUrl) {
                 try {
@@ -2430,7 +3083,7 @@ function doPost(e) {
             const top = attendanceLogs[0];
             if (badgeEl) {
                 badgeEl.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-                badgeEl.textContent = `${top.commission} • ${top.time}`;
+                badgeEl.textContent = `${top.commission} • ${top.session || 'Pembukaan'} • ${top.time}`;
             }
             if (cardEl) {
                 const topPhoto = normalizeImageUrl(top.photo) || getAvatarFallback(top.name);
@@ -2458,7 +3111,7 @@ function doPost(e) {
                             </div>
                             <div class="text-right shrink-0">
                                 <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-300">${escapeHtml(item.commission)}</span>
-                                <span class="block text-[10px] font-mono text-slate-500 mt-0.5">${escapeHtml(item.time)}</span>
+                                <span class="block text-[10px] font-semibold text-sky-300 mt-0.5">${escapeHtml(item.session || 'Pembukaan')} • <span class="font-mono text-slate-400">${escapeHtml(item.time)}</span></span>
                             </div>
                         </div>
                     `;
@@ -2470,9 +3123,11 @@ function doPost(e) {
         // 9. LAYAR PROYEKTOR REAL-TIME & JAM DIGITAL
         // =====================================================================
         function updateProjectorDisplay(animateNew = false) {
-            const filteredLogs = projectorFilterCommission === 'ALL'
-                ? attendanceLogs
-                : attendanceLogs.filter(l => l.commission === projectorFilterCommission);
+            const filteredLogs = attendanceLogs.filter(l => {
+                const matchComm = projectorFilterCommission === 'ALL' || l.commission === projectorFilterCommission;
+                const matchSess = projectorFilterSession === 'ALL' || (l.session || 'Pembukaan') === projectorFilterSession;
+                return matchComm && matchSess;
+            });
 
             const totalEl = document.getElementById('projector-total-present');
             const recentLabel = document.getElementById('projector-recent-label');
@@ -2488,8 +3143,9 @@ function doPost(e) {
                     : `${filteredLogs.length} PESERTA TERBARU YANG TELAH HADIR`;
             }
             if (standbyBadge) {
-                const labelComm = projectorFilterCommission === 'ALL' ? 'Multi-Komisi' : projectorFilterCommission;
-                standbyBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span> Sistem Registrasi ${escapeHtml(labelComm)} Aktif`;
+                const labelComm = projectorFilterCommission === 'ALL' ? '8 Komisi' : projectorFilterCommission;
+                const labelSess = projectorFilterSession === 'ALL' ? 'Semua Acara' : projectorFilterSession;
+                standbyBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span> Sistem Registrasi ${escapeHtml(labelComm)} • ${escapeHtml(labelSess)} Aktif`;
             }
 
             if (filteredLogs.length === 0) {
@@ -2508,8 +3164,10 @@ function doPost(e) {
             const photoEl = document.getElementById('spotlight-photo');
             const nameEl = document.getElementById('spotlight-name');
             const originEl = document.getElementById('spotlight-origin');
+            const roomEl = document.getElementById('spotlight-room');
             const idEl = document.getElementById('spotlight-id');
             const commEl = document.getElementById('spotlight-commission');
+            const sessEl = document.getElementById('spotlight-session');
             const timeEl = document.getElementById('spotlight-time');
 
             if (photoEl) {
@@ -2518,8 +3176,13 @@ function doPost(e) {
             }
             if (nameEl) nameEl.textContent = latest.name;
             if (originEl) originEl.textContent = latest.origin;
+            if (roomEl) {
+                const rText = latest.room || commissionRooms[latest.commission] || 'Ruang Sidang';
+                roomEl.innerHTML = `<i class="fa-solid fa-location-dot text-amber-400 mr-1.5"></i><span>${escapeHtml(rText)}</span>`;
+            }
             if (idEl) idEl.textContent = latest.id;
             if (commEl) commEl.textContent = latest.commission;
+            if (sessEl) sessEl.textContent = latest.session || 'Pembukaan';
             if (timeEl) timeEl.textContent = latest.time;
 
             if (animateNew && latest.uid !== lastDisplayedSpotlightUid && spotlightCard) {
@@ -2555,20 +3218,37 @@ function doPost(e) {
         // =====================================================================
         // 10. TAMBAH PESERTA (ID ACAK + KIRIM EMAIL) & DAFTAR PESERTA + PENCARIAN
         // =====================================================================
+        let participantIdDigits = parseInt(localStorage.getItem('qr_participant_id_digits') || '4', 10);
+
+        function handleIdDigitsChange(val) {
+            const parsed = Math.min(8, Math.max(2, parseInt(val, 10) || 4));
+            participantIdDigits = parsed;
+            localStorage.setItem('qr_participant_id_digits', String(participantIdDigits));
+            regenerateRandomParticipantId();
+        }
+
         function regenerateRandomParticipantId() {
             const prefixInput = document.getElementById('new-p-prefix');
+            const digitsSelect = document.getElementById('new-p-digits');
             const idInput = document.getElementById('new-p-id');
             if (!idInput) return;
             const rawPrefix = (prefixInput?.value || 'PST').replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 3) || 'PST';
             if (prefixInput) prefixInput.value = rawPrefix;
+            if (digitsSelect) digitsSelect.value = String(participantIdDigits);
+
+            const minVal = Math.pow(10, participantIdDigits - 1);
+            const rangeVal = 9 * minVal;
 
             let candidate = '';
+            let attempts = 0;
             do {
-                const randNum = Math.floor(1000 + Math.random() * 9000);
+                const randNum = Math.floor(minVal + Math.random() * rangeVal);
                 candidate = `${rawPrefix}-${randNum}`;
-            } while (participants.some(p => p.id.toUpperCase() === candidate));
+                attempts++;
+            } while (participants.some(p => p.id.toUpperCase() === candidate) && attempts < 200);
 
             idInput.value = candidate;
+            idInput.placeholder = `${rawPrefix}-${'48291736'.slice(0, participantIdDigits)}`;
         }
 
         function handleParticipantPhotoUpload(e) {
@@ -2590,20 +3270,30 @@ function doPost(e) {
             const phone = (document.getElementById('new-p-phone')?.value || '').trim();
             const email = (document.getElementById('new-p-email')?.value || '').trim();
             const origin = (document.getElementById('new-p-origin')?.value || '').trim();
+            const commission = (document.getElementById('new-p-commission')?.value || commissions[0]).trim();
+            const room = commissionRooms[commission] || '-';
+            const commIdx = commissions.indexOf(commission);
+            const commissionId = commissionIds[commission] || (commIdx !== -1 ? `kom-${commIdx + 1}` : 'kom-1');
             const rawPhoto = (document.getElementById('new-p-photo-url')?.value || '').trim();
 
             if (!id || !name || !origin) return;
             if (participants.some(p => p.id.toUpperCase() === id)) {
-                showToast(`Kode ID ${id} sudah digunakan peserta lain!`, 'error');
+                showToast(`No_Registrasi ${id} sudah digunakan peserta lain!`, 'error');
                 return;
             }
 
+            const payloadQr = `${id}|${name}|${origin}|${commission}`;
             const newParticipant = {
                 id,
+                payloadQr,
                 name,
                 phone,
                 email,
                 origin,
+                commissionId,
+                commission,
+                room,
+                verificationStatus: 'Terverifikasi',
                 photo: normalizeImageUrl(rawPhoto) || getAvatarFallback(name)
             };
 
@@ -2614,7 +3304,7 @@ function doPost(e) {
             renderParticipantsGrid();
             renderSimulationButtons();
 
-            // Kirim ke Google Sheets, Google Drive & Email Peserta jika Cloud aktif
+            // Kirim ke Sheet 'Peserta' & Email Peserta jika Cloud aktif
             if (gasWebAppUrl) {
                 try {
                     await fetch(gasWebAppUrl, {
@@ -2624,15 +3314,16 @@ function doPost(e) {
                         body: JSON.stringify({
                             type: 'registerParticipant',
                             ...newParticipant,
+                            sheetName: gasParticipantSheetName || 'Peserta',
                             eventTitle
                         })
                     });
-                    showToast(`Peserta ${name} tersimpan ke Cloud & kartu QR dikirim ke ${email}!`, 'success');
+                    showToast(`Peserta ${name} tersimpan ke Sheet 'Peserta' & kartu QR dikirim ke ${email}!`, 'success');
                 } catch (err) {
                     showToast(`Peserta ${name} tersimpan lokal, namun gagal mengirim ke Cloud.`, 'warning');
                 }
             } else {
-                showToast(`Peserta ${name} (${id}) ditambahkan! Hubungkan Cloud untuk kirim email otomatis.`, 'success');
+                showToast(`Peserta ${name} (${id}) ditambahkan! Hubungkan Cloud untuk menyimpan ke Google Sheet.`, 'success');
             }
 
             document.getElementById('new-p-name').value = '';
@@ -2740,15 +3431,15 @@ function doPost(e) {
                     </div>
                 `;
             }).join('');
-
-            // Render QR Code ke tiap kartu yang tampil
+            // Render QR Code ke tiap kartu (menggunakan format Payload_QR sesuai kolom B sheet 'Peserta')
             if (typeof QRCode !== 'undefined') {
                 filteredParticipants.forEach(p => {
                     const el = document.getElementById(`qr-box-${p.id}`);
                     if (el) {
                         el.innerHTML = '';
+                        const qrDataText = p.payloadQr || `${p.id}|${p.name}|${p.origin}|${p.commission || ''}`;
                         new QRCode(el, {
-                            text: p.id,
+                            text: qrDataText,
                             width: 76,
                             height: 76,
                             colorDark: '#0f172a',
@@ -2778,7 +3469,8 @@ function doPost(e) {
                 participants.forEach(p => {
                     const target = document.getElementById(`print-qr-${p.id}`);
                     if (target) {
-                        new QRCode(target, { text: p.id, width: 120, height: 120 });
+                        const qrDataText = p.payloadQr || `${p.id}|${p.name}|${p.origin}|${p.commission || ''}`;
+                        new QRCode(target, { text: qrDataText, width: 120, height: 120 });
                     }
                 });
             }
@@ -2821,14 +3513,14 @@ function doPost(e) {
         }
 
         function exportAttendanceCSV() {
-            const header = ['Waktu', 'ID', 'Nama', 'Utusan', 'Komisi'];
-            const rows = attendanceLogs.map(l => [l.time, l.id, l.name, l.origin, l.commission].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+            const header = ['ID_Log', 'Waktu_Scan', 'No_Registrasi', 'Nama_Peserta', 'Asal_DPD_Unit', 'Nama_Komisi', 'Ruangan_Sidang', 'Sesi_Presensi', 'Status_Verifikasi', 'Hasil_Scan'];
+            const rows = attendanceLogs.map(l => [l.uid, l.time, l.id, l.name, l.origin, l.commission, l.room || '', l.session || 'Pembukaan', l.verificationStatus || 'Terverifikasi', 'VALID'].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
             const csv = [header.join(','), ...rows].join('\n');
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `Log_Presensi_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.download = `Presensi_QR_${new Date().toISOString().slice(0, 10)}.csv`;
             a.click();
         }
 
@@ -2847,27 +3539,40 @@ function doPost(e) {
         function updateCloudStatusBadge() {
             const badge = document.getElementById('cloud-status-badge');
             const input = document.getElementById('gas-url-input');
+            const sheetInput = document.getElementById('gas-participant-sheet-input');
+            const directSheetInput = document.getElementById('direct-gsheet-url-input');
             if (input && gasWebAppUrl) input.value = gasWebAppUrl;
+            if (sheetInput && gasParticipantSheetName) sheetInput.value = gasParticipantSheetName;
+            if (directSheetInput && directGoogleSheetUrl) directSheetInput.value = directGoogleSheetUrl;
             if (!badge) return;
 
             if (gasWebAppUrl) {
                 badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
                 badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Cloud Aktif`;
+            } else if (directGoogleSheetUrl) {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30';
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span> Google Sheet Terhubung`;
             } else {
                 badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30';
                 badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Mode Lokal`;
             }
         }
 
+        function saveGasSheetConfig() {
+            gasParticipantSheetName = (document.getElementById('gas-participant-sheet-input')?.value || '').trim();
+            localStorage.setItem('qr_gas_participant_sheet', gasParticipantSheetName);
+        }
+
         function saveGasUrl() {
             const val = (document.getElementById('gas-url-input')?.value || '').trim();
             gasWebAppUrl = val;
+            saveGasSheetConfig();
             localStorage.setItem('qr_gas_url', gasWebAppUrl);
             updateCloudStatusBadge();
             if (gasWebAppUrl) {
                 syncFromGoogleSheets(true);
                 startAutoPolling();
-                showToast('Web App URL disimpan! Sinkronisasi Cloud aktif.', 'success');
+                showToast('Web App URL disimpan! Mengambil data peserta & log dari Google Sheet...', 'success');
             } else {
                 showToast('URL Cloud dikosongkan. Berjalan dalam Mode Lokal.', 'info');
             }
@@ -2878,12 +3583,224 @@ function doPost(e) {
             copyTextToClipboard(code, 'Kode Google Apps Script (Code.gs) berhasil disalin!');
         }
 
+        function detectHeaderColIndex(headers, keywords, fallbackIdx) {
+            for (let i = 0; i < headers.length; i++) {
+                const h = String(headers[i] || '').toLowerCase().trim();
+                for (let k = 0; k < keywords.length; k++) {
+                    if (h === keywords[k] || h.includes(keywords[k])) return i;
+                }
+            }
+            return fallbackIdx;
+        }
+
+        function parseCsvLineProper(line, delimiter = ',') {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (ch === '"') {
+                    if (inQuotes && line[i + 1] === '"') {
+                        current += '"';
+                        i++;
+                    } else {
+                        inQuotes = !inQuotes;
+                    }
+                } else if (ch === delimiter && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += ch;
+                }
+            }
+            result.push(current.trim());
+            return result;
+        }
+
+        async function importFromDirectGoogleSheet() {
+            const rawUrl = (document.getElementById('direct-gsheet-url-input')?.value || '').trim();
+            if (!rawUrl) {
+                showToast('Masukkan tautan Google Sheet yang sudah ada terlebih dahulu.', 'warning');
+                return;
+            }
+            const idMatch = rawUrl.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+            if (!idMatch || !idMatch[1]) {
+                showToast('Format URL Google Sheet tidak valid. Pastikan menyalin dari bilah alamat browser.', 'error');
+                return;
+            }
+            const sheetId = idMatch[1];
+            const gidMatch = rawUrl.match(/[#&?]gid=([0-9]+)/);
+            const gid = gidMatch ? gidMatch[1] : '0';
+            const exportCsvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv&gid=${gid}`;
+
+            try {
+                showToast('Mengambil data peserta dari Google Sheet...', 'info');
+                const res = await fetch(exportCsvUrl);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const csvText = await res.text();
+                if (csvText.trim().startsWith('<!DOCTYPE html') || csvText.includes('ServiceLogin')) {
+                    throw new Error('Sheet bersifat privat');
+                }
+
+                const lines = csvText.split(/\r?\n/).filter(l => l.trim().length > 0);
+                if (lines.length <= 1) {
+                    showToast('Google Sheet kosong atau hanya berisi baris judul.', 'warning');
+                    return;
+                }
+
+                const headers = parseCsvLineProper(lines[0], ',');
+                const idxId = detectHeaderColIndex(headers, ['no_registrasi', 'id', 'kode'], 0);
+                const idxPayload = detectHeaderColIndex(headers, ['payload_qr', 'payload'], 1);
+                const idxName = detectHeaderColIndex(headers, ['nama_lengkap', 'nama'], 2);
+                const idxOrigin = detectHeaderColIndex(headers, ['asal_dpd_unit', 'asal', 'utusan', 'instansi'], 6);
+                const idxKomisi = detectHeaderColIndex(headers, ['nama_komisi', 'komisi'], 8);
+                const idxRoom = detectHeaderColIndex(headers, ['ruangan_sidang', 'ruangan'], 9);
+                const idxPhone = detectHeaderColIndex(headers, ['nomor_hp_wa', 'hp', 'wa'], 12);
+                const idxEmail = detectHeaderColIndex(headers, ['email_peserta', 'email'], 13);
+                const idxPhoto = detectHeaderColIndex(headers, ['link_foto_drive', 'foto', 'photo'], 14);
+
+                const loaded = [];
+                for (let i = 1; i < lines.length; i++) {
+                    const cols = parseCsvLineProper(lines[i], ',');
+                    const pId = String(cols[idxId] || '').trim().toUpperCase();
+                    const pName = String(cols[idxName] || '').trim();
+                    if (pId && pName) {
+                        const pOrigin = String(cols[idxOrigin] || '-').trim();
+                        const pComm = idxKomisi < cols.length ? String(cols[idxKomisi] || '').trim() : '';
+                        const pRoom = idxRoom < cols.length ? String(cols[idxRoom] || '').trim() : '';
+                        if (pComm && !commissions.includes(pComm)) {
+                            commissions.push(pComm);
+                        }
+                        if (pComm && pRoom) {
+                            commissionRooms[pComm] = pRoom;
+                        }
+                        loaded.push({
+                            id: pId,
+                            payloadQr: idxPayload < cols.length && cols[idxPayload] ? String(cols[idxPayload]).trim() : `${pId}|${pName}|${pOrigin}|${pComm}`,
+                            name: pName,
+                            origin: pOrigin,
+                            commission: pComm || commissions[0],
+                            room: pRoom || commissionRooms[pComm] || '-',
+                            phone: idxPhone < cols.length ? String(cols[idxPhone] || '').trim() : '',
+                            email: idxEmail < cols.length ? String(cols[idxEmail] || '').trim() : '',
+                            photo: normalizeImageUrl(idxPhoto < cols.length ? cols[idxPhoto] : '') || getAvatarFallback(pName),
+                            verificationStatus: 'Terverifikasi'
+                        });
+                    }
+                }
+
+                if (loaded.length === 0) {
+                    showToast('Tidak ada baris data peserta yang valid ditemukan di Google Sheet.', 'warning');
+                    return;
+                }
+
+                directGoogleSheetUrl = rawUrl;
+                localStorage.setItem('qr_direct_gsheet_url', directGoogleSheetUrl);
+                localStorage.setItem('qr_commissions', JSON.stringify(commissions));
+                localStorage.setItem('qr_commission_rooms', JSON.stringify(commissionRooms));
+                participants = loaded;
+                localStorage.setItem('qr_participants', JSON.stringify(participants));
+
+                updateCloudStatusBadge();
+                renderCommissionSelectors();
+                renderSimulationButtons();
+                renderParticipantsGrid();
+                const addCntEl = document.getElementById('add-page-participant-count');
+                if (addCntEl) addCntEl.textContent = participants.length;
+                showToast(`Berhasil memuat ${participants.length} peserta langsung dari Google Sheet!`, 'success');
+            } catch (err) {
+                showToast('Gagal memuat Google Sheet. Pastikan akses sheet diatur ke "Anyone with the link" (Viewer).', 'error');
+            }
+        }
+
+        async function fetchCommissionsFromCloud() {
+            if (!gasWebAppUrl) return;
+            try {
+                const kRes = await fetch(`${gasWebAppUrl}?action=getKomisi&t=${Date.now()}`);
+                const kJson = await kRes.json();
+                if (kJson && kJson.status === 'ok' && Array.isArray(kJson.data) && kJson.data.length > 0) {
+                    const updatedNames = [];
+                    const updatedRooms = { ...commissionRooms };
+                    const updatedIds = { ...commissionIds };
+                    kJson.data.forEach(item => {
+                        const name = String(item.name || '').trim();
+                        if (name) {
+                            updatedNames.push(name);
+                            if (item.room) updatedRooms[name] = String(item.room).trim();
+                            if (item.idKomisi) updatedIds[name] = String(item.idKomisi).trim();
+                        }
+                    });
+                    if (updatedNames.length > 0) {
+                        commissions = updatedNames;
+                        commissionRooms = updatedRooms;
+                        commissionIds = updatedIds;
+                        localStorage.setItem('qr_commissions', JSON.stringify(commissions));
+                        localStorage.setItem('qr_commission_rooms', JSON.stringify(commissionRooms));
+                        localStorage.setItem('qr_commission_ids', JSON.stringify(commissionIds));
+                        renderCommissionSelectors();
+                        if (isAdminAuthenticated) renderCommissionLinksGrid();
+                    }
+                }
+            } catch (e) {}
+        }
+
+        async function fetchParticipantsFromCloud(notify = false) {
+            if (!gasWebAppUrl) {
+                if (directGoogleSheetUrl) {
+                    await importFromDirectGoogleSheet();
+                } else if (notify) {
+                    showToast('Masukkan Web App URL Apps Script atau URL Google Sheet terlebih dahulu.', 'warning');
+                }
+                return;
+            }
+            try {
+                await fetchCommissionsFromCloud();
+                const sheetParam = gasParticipantSheetName ? `&sheet=${encodeURIComponent(gasParticipantSheetName)}` : '';
+                const pRes = await fetch(`${gasWebAppUrl}?action=getPeserta${sheetParam}&t=${Date.now()}`);
+                const pJson = await pRes.json();
+                if (pJson && pJson.status === 'ok' && Array.isArray(pJson.data)) {
+                    if (pJson.data.length > 0) {
+                        participants = pJson.data.map(p => {
+                            if (p.commission && !commissions.includes(p.commission)) {
+                                commissions.push(p.commission);
+                            }
+                            if (p.commission && p.room) {
+                                commissionRooms[p.commission] = p.room;
+                            }
+                            return {
+                                ...p,
+                                id: String(p.id || '').trim().toUpperCase(),
+                                photo: normalizeImageUrl(p.photo) || getAvatarFallback(p.name)
+                            };
+                        });
+                        localStorage.setItem('qr_commissions', JSON.stringify(commissions));
+                        localStorage.setItem('qr_commission_rooms', JSON.stringify(commissionRooms));
+                        localStorage.setItem('qr_participants', JSON.stringify(participants));
+                        renderCommissionSelectors();
+                        renderSimulationButtons();
+                        renderParticipantsGrid();
+                        const addCntEl = document.getElementById('add-page-participant-count');
+                        if (addCntEl) addCntEl.textContent = participants.length;
+                        if (notify) showToast(`Berhasil memuat ${participants.length} peserta dari Google Sheet (${pJson.sheetName || 'Peserta'})!`, 'success');
+                    } else if (notify) {
+                        showToast('Terhubung ke Sheet, namun belum ada baris data peserta ditemukan.', 'warning');
+                    }
+                }
+            } catch (e) {
+                if (notify) showToast('Gagal menarik data peserta dari Google Apps Script.', 'error');
+            }
+        }
+
         async function syncFromGoogleSheets(notify = false) {
             if (!gasWebAppUrl) return;
             try {
                 const res = await fetch(`${gasWebAppUrl}?action=getLatest&t=${Date.now()}`);
                 const json = await res.json();
                 if (json && json.status === 'ok') {
+                    if (json.adminPin) {
+                        adminPin = String(json.adminPin).trim();
+                        localStorage.setItem('qr_admin_pin', adminPin);
+                    }
                     const prevAllowed = isActiveCommissionScannerAllowed();
                     if (typeof json.scannerEnabled === 'boolean') {
                         scannerEnabled = json.scannerEnabled;
@@ -2913,16 +3830,10 @@ function doPost(e) {
                     }
                 }
 
-                // Ambil daftar peserta terbaru dari Sheet 'Peserta'
-                const pRes = await fetch(`${gasWebAppUrl}?action=getPeserta&t=${Date.now()}`);
-                const pJson = await pRes.json();
-                if (pJson && pJson.status === 'ok' && Array.isArray(pJson.data) && pJson.data.length > 0) {
-                    participants = pJson.data;
-                    localStorage.setItem('qr_participants', JSON.stringify(participants));
-                    renderSimulationButtons();
-                }
+                // Ambil daftar peserta terbaru dari Google Sheet sumber data
+                await fetchParticipantsFromCloud(false);
 
-                if (notify) showToast('Data berhasil disinkronkan dengan Google Sheets!', 'success');
+                if (notify) showToast('Data peserta, pengaturan admin & log berhasil disinkronkan!', 'success');
             } catch (e) {
                 if (notify) showToast('Gagal terhubung ke Web App URL. Periksa izin deployment "Anyone".', 'error');
             }
@@ -2944,11 +3855,24 @@ function doPost(e) {
                 document.getElementById('file-protocol-warning')?.classList.remove('hidden');
             }
 
-            // Baca parameter URL untuk auto-konfigurasi perangkat (HP Scanner / Laptop Proyektor)
+            // Baca parameter URL (mendukung format short link ?g=...&k=1&s=2&p=1 maupun format lengkap)
             const params = new URLSearchParams(window.location.search);
-            const urlGas = params.get('gas');
-            const urlKomisi = params.get('komisi');
-            const urlMode = params.get('mode');
+            const urlShortGas = params.get('g');
+            const urlGas = urlShortGas
+                ? `https://script.google.com/macros/s/${urlShortGas}/exec`
+                : params.get('gas');
+
+            const urlKIdx = params.get('k');
+            const urlKomisi = urlKIdx
+                ? (commissions[Math.max(0, parseInt(urlKIdx, 10) - 1)] || params.get('komisi'))
+                : params.get('komisi');
+
+            const urlSIdx = params.get('s');
+            const urlSesi = urlSIdx
+                ? (eventSessions[Math.max(0, parseInt(urlSIdx, 10) - 1)] || params.get('sesi'))
+                : params.get('sesi');
+
+            const urlMode = params.get('p') === '1' ? 'projector' : params.get('mode');
             const urlTitle = params.get('title');
             const urlSubtitle = params.get('subtitle');
             const urlLogo = params.get('logo');
@@ -2965,6 +3889,16 @@ function doPost(e) {
                 activeCommission = urlKomisi;
                 projectorFilterCommission = urlKomisi;
                 localStorage.setItem('qr_active_commission', activeCommission);
+            }
+            if (urlSesi) {
+                if (!eventSessions.includes(urlSesi)) {
+                    eventSessions.push(urlSesi);
+                    localStorage.setItem('qr_event_sessions', JSON.stringify(eventSessions));
+                }
+                activeSession = urlSesi;
+                projectorFilterSession = urlSesi;
+                linkGeneratorSession = urlSesi;
+                localStorage.setItem('qr_active_session', activeSession);
             }
             if (urlTitle || urlSubtitle || urlLogo) {
                 const targetKey = urlKomisi || 'ALL';
