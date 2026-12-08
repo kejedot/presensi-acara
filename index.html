@@ -1267,6 +1267,7 @@ function getLatestProjectorLogs(ss) {
 
         let participants = safeLoadJSON('qr_participants', [...DEFAULT_PARTICIPANTS]);
         let attendanceLogs = safeLoadJSON('qr_attendance_logs', []);
+        let logsResetTimestamp = parseInt(localStorage.getItem('qr_logs_reset_ts') || '0', 10);
 
         let activeCommission = localStorage.getItem('qr_active_commission') || commissions[0];
         let activeSession = localStorage.getItem('qr_active_session') || eventSessions[0];
@@ -1510,13 +1511,9 @@ function getLatestProjectorLogs(ss) {
                     return `<option value="${escapeHtml(c)}">${escapeHtml(c + rm)}</option>`;
                 }).join('');
             }
-            updateNavbarSessionBadge();
-        }
 
-        function updateNavbarSessionBadge() {
             const navText = document.getElementById('navbar-commission-text');
-            const rm = commissionRooms[activeCommission] ? ` (${commissionRooms[activeCommission]})` : '';
-            if (navText) navText.textContent = `${activeCommission}${rm} • ${activeSession}`;
+            if (navText) navText.textContent = `${activeCommission} • ${activeSession}`;
             const quickLinkLabel = document.getElementById('quick-link-comm-label');
             if (quickLinkLabel) quickLinkLabel.textContent = activeCommission;
         }
@@ -1524,19 +1521,26 @@ function getLatestProjectorLogs(ss) {
         function handleCommissionChange(val) {
             activeCommission = val;
             localStorage.setItem('qr_active_commission', activeCommission);
-            updateNavbarSessionBadge();
+            const navText = document.getElementById('navbar-commission-text');
+            if (navText) navText.textContent = `${activeCommission} • ${activeSession}`;
+            const quickLinkLabel = document.getElementById('quick-link-comm-label');
+            if (quickLinkLabel) quickLinkLabel.textContent = activeCommission;
             applyAdminAndScannerStateUI();
             if (!isActiveCommissionScannerAllowed() && isCameraRunning) {
                 stopCamera();
             }
-            showToast(`Komisi aktif: ${activeCommission} (${commissionRooms[activeCommission] || 'Ruang Sidang'})`, 'info');
         }
 
         function handleSessionChange(val) {
             activeSession = val;
             localStorage.setItem('qr_active_session', activeSession);
-            updateNavbarSessionBadge();
-            showToast(`Sesi acara aktif: ${activeSession}`, 'info');
+            const navText = document.getElementById('navbar-commission-text');
+            if (navText) navText.textContent = `${activeCommission} • ${activeSession}`;
+        }
+
+        function handleLinkGeneratorSessionChange(val) {
+            linkGeneratorSession = val;
+            renderCommissionLinksGrid();
         }
 
         function handleProjectorFilterChange(val) {
@@ -1550,18 +1554,13 @@ function getLatestProjectorLogs(ss) {
             updateProjectorDisplay(false);
         }
 
-        function handleLinkGeneratorSessionChange(val) {
-            linkGeneratorSession = val;
-            renderCommissionLinksGrid();
-        }
-
         function renderSessionsEditor() {
             const grid = document.getElementById('sessions-editor-grid');
             if (!grid) return;
             grid.innerHTML = eventSessions.map((s, idx) => `
                 <div>
                     <label class="block text-[10px] font-bold text-slate-400 mb-1">Sesi ${idx + 1}</label>
-                    <input type="text" id="session-name-input-${idx}" value="${escapeHtml(s)}" class="w-full px-3 py-2 bg-[#111827] border border-slate-700 focus:border-sky-500 rounded-xl text-xs font-bold text-white outline-none">
+                    <input type="text" id="session-name-input-${idx}" value="${escapeHtml(s)}" class="w-full px-3 py-1.5 bg-[#111827] border border-slate-700 focus:border-sky-400 rounded-xl text-xs text-white outline-none">
                 </div>
             `).join('');
         }
@@ -3217,48 +3216,84 @@ function getLatestProjectorLogs(ss) {
                 let added = 0;
                 lines.forEach((line, idx) => {
                     const cols = line.split(/[,;]/).map(c => c.trim().replace(/^"|"$/g, ''));
-                    if (idx === 0 && cols[0].toLowerCase() === 'id') return;
-                    if (cols.length >= 3 && cols[0] && cols[1]) {
-                        if (!participants.some(p => p.id.toUpperCase() === cols[0].toUpperCase())) {
-                            participants.push({
-                                id: cols[0].toUpperCase(),
-                                name: cols[1],
-                                origin: cols[2],
-                                photo: normalizeImageUrl(cols[3] || '') || getAvatarFallback(cols[1]),
-                                phone: cols[4] || '',
-                                email: cols[5] || ''
-                            });
-                            added++;
-                        }
+                    if (idx === 0 && /id|no_registrasi|kode/i.test(cols[0])) return;
+                    const pId = String(cols[0] || '').trim().toUpperCase();
+                    const pName = String(cols[1] || '').trim();
+                    if (!pId || !pName) return;
+                    const pOrigin = String(cols[2] || '-').trim();
+                    const pComm = String(cols[3] || commissions[1] || commissions[0]).trim();
+                    const pPhone = String(cols[4] || '').trim();
+                    const pEmail = String(cols[5] || '').trim();
+                    if (!participants.some(p => p.id.toUpperCase() === pId)) {
+                        participants.push({
+                            id: pId,
+                            payloadQr: `${pId}|${pName}|${pOrigin}|${pComm}`,
+                            name: pName,
+                            origin: pOrigin,
+                            commission: pComm,
+                            room: commissionRooms[pComm] || '-',
+                            phone: pPhone,
+                            email: pEmail,
+                            verificationStatus: 'Terverifikasi',
+                            photo: getAvatarFallback(pName)
+                        });
+                        added++;
                     }
                 });
-                localStorage.setItem('qr_participants', JSON.stringify(participants));
-                renderParticipantsGrid();
-                renderSimulationButtons();
-                showToast(`${added} peserta berhasil diimpor dari CSV.`, 'success');
+                if (added > 0) {
+                    localStorage.setItem('qr_participants', JSON.stringify(participants));
+                    const addCntEl = document.getElementById('add-page-participant-count');
+                    if (addCntEl) addCntEl.textContent = participants.length;
+                    renderParticipantsGrid();
+                    renderSimulationButtons();
+                    showToast(`${added} peserta berhasil diimpor dari CSV!`, 'success');
+                } else {
+                    showToast('Tidak ada data peserta baru yang valid di file CSV.', 'warning');
+                }
             };
             reader.readAsText(file);
         }
+
+        function exportAttendanceCSV() {
+            if (attendanceLogs.length === 0) {
+                showToast('Belum ada data log kehadiran untuk diekspor.', 'warning');
+                return;
+            }
+            const headers = ['ID_Log', 'Waktu_Scan', 'No_Registrasi', 'Nama_Peserta', 'Asal_DPD_Unit', 'Nama_Komisi', 'Ruangan_Sidang', 'Sesi_Presensi'];
+            const rows = attendanceLogs.map(l => [
+                l.uid, l.time, l.id, l.name, l.origin, l.commission, l.room || '', l.session || 'Pembukaan'
+            ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+            const csv = [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Log_Presensi_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
         async function clearAttendanceLogs() {
             attendanceLogs = [];
             lastDisplayedSpotlightUid = '';
+            logsResetTimestamp = Date.now();
+            recentScanCooldown = {};
             localStorage.setItem('qr_attendance_logs', JSON.stringify(attendanceLogs));
+            localStorage.setItem('qr_logs_reset_ts', String(logsResetTimestamp));
             renderAttendanceLogsUI();
             updateProjectorDisplay(false);
 
+            // Kirim sinyal reset via GET agar script lama yang tidak mengenal action ini
+            // tidak menyisipkan baris kosong baru ke sheet Presensi_QR
             if (gasWebAppUrl) {
                 try {
-                    await fetch(gasWebAppUrl, {
-                        method: 'POST',
-                        mode: 'no-cors',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ action: 'clear_presensi_logs' })
-                    });
-                    showToast('Log kehadiran lokal & perintah hapus Sheet Presensi_QR telah dikirim!', 'success');
-                    return;
+                    const url = new URL(gasWebAppUrl);
+                    url.searchParams.set('action', 'clear_presensi_logs');
+                    url.searchParams.set('t', String(Date.now()));
+                    await fetch(url.toString(), { method: 'GET' });
                 } catch (e) {}
             }
-            showToast('Log kehadiran lokal telah direset ke 0.', 'info');
+            showToast('Log kehadiran direset ke 0 (baris kosong & log sebelum reset disembunyikan).', 'success');
         }
 
         // =====================================================================
@@ -3562,20 +3597,31 @@ function getLatestProjectorLogs(ss) {
                                     room: pRoom || commissionRooms[pComm] || '-',
                                     phone: String(p.phone || '').trim(),
                                     email: String(p.email || '').trim(),
-                                    photo: normalizeImageUrl(p.photoUrl || p.photo) || getAvatarFallback(p.name),
-                                    verificationStatus: String(p.status || 'Terverifikasi').trim()
+                                    verificationStatus: String(p.status || 'Terverifikasi').trim(),
+                                    photo: normalizeImageUrl(p.photoUrl || p.photo || '') || getAvatarFallback(p.name)
                                 };
                             });
-
                         localStorage.setItem('qr_commissions', JSON.stringify(commissions));
                         localStorage.setItem('qr_commission_rooms', JSON.stringify(commissionRooms));
                         localStorage.setItem('qr_participants', JSON.stringify(participants));
                     }
 
-                    // 4. Sinkronkan Log Kehadiran Terbaru (jika tersedia pada endpoint getLatestLogs)
+                    // 4. Sinkronkan Log Kehadiran Terbaru (abaikan baris tanpa nama peserta & log sebelum waktu reset)
                     if (Array.isArray(pJson.latestLogs)) {
+                        const validCloudLogs = pJson.latestLogs.filter(item => {
+                            const hasName = String(item.name || '').trim().length > 0;
+                            const hasId = String(item.id || '').trim().length > 0;
+                            if (!hasName || !hasId) return false;
+                            if (logsResetTimestamp > 0) {
+                                const uidMatch = String(item.uid || '').match(/LOG-(\d{10,13})/);
+                                if (uidMatch && parseInt(uidMatch[1], 10) < logsResetTimestamp) {
+                                    return false;
+                                }
+                            }
+                            return true;
+                        });
                         const prevTopUid = attendanceLogs[0]?.uid || '';
-                        attendanceLogs = pJson.latestLogs;
+                        attendanceLogs = validCloudLogs;
                         localStorage.setItem('qr_attendance_logs', JSON.stringify(attendanceLogs));
                         renderAttendanceLogsUI();
                         updateProjectorDisplay(attendanceLogs.length > 0 && attendanceLogs[0]?.uid !== prevTopUid);
