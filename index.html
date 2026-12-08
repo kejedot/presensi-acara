@@ -2753,7 +2753,7 @@ function getLatestProjectorLogs(ss) {
 
             if (gasWebAppUrl) {
                 const qrPayloadToSend = participant.payloadQr || participant.id;
-                const postBody = JSON.stringify({
+                const postPayload = {
                     action: 'scan_presensi',
                     qr: qrPayloadToSend,
                     noRegistrasi: participant.id,
@@ -2765,23 +2765,52 @@ function getLatestProjectorLogs(ss) {
                     statusVerifikasi: participant.verificationStatus || 'Terverifikasi',
                     perangkatPetugas: 'Portal-Web-Presensi',
                     ...logEntry
+                };
+                sendScanToGoogleSheet(postPayload);
+            }
+        }
+
+        async function sendScanToGoogleSheet(postPayload) {
+            if (!gasWebAppUrl) return;
+            try {
+                // Gunakan POST text/plain standar (tanpa no-cors) agar Google Apps Script mengeksekusi doPost
+                // dan mengembalikan respons JSON { success: true/false, message: ... }
+                const res = await fetch(gasWebAppUrl, {
+                    method: 'POST',
+                    redirect: 'follow',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(postPayload)
                 });
+                if (res.ok) {
+                    const result = await res.json();
+                    if (result && result.success === false) {
+                        showToast(`Gagal simpan ke Google Sheet: ${result.message || 'No_Registrasi tidak ditemukan di sheet Peserta'}`, 'error');
+                    } else if (result && result.success === true) {
+                        showToast(`Tersimpan ke Google Sheet (${result.name || postPayload.namaPeserta})!`, 'success');
+                        setTimeout(() => syncFromGoogleSheets(false), 600);
+                    }
+                    return;
+                }
+            } catch (err) {
+                // Fallback jika browser HP memblokir redirect POST lintas domain: kirim via GET
                 try {
-                    await fetch(gasWebAppUrl, {
-                        method: 'POST',
-                        mode: 'no-cors',
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: postBody
-                    });
-                } catch (e) {
-                    try {
-                        const fallbackUrl = new URL(gasWebAppUrl);
-                        fallbackUrl.searchParams.set('action', 'scan_presensi');
-                        fallbackUrl.searchParams.set('qr', qrPayloadToSend);
-                        fallbackUrl.searchParams.set('session', activeSession);
-                        fallbackUrl.searchParams.set('komisi', activeCommission);
-                        await fetch(fallbackUrl.toString(), { method: 'GET' });
-                    } catch (err2) {}
+                    const fallbackUrl = new URL(gasWebAppUrl);
+                    fallbackUrl.searchParams.set('action', 'scan_presensi');
+                    fallbackUrl.searchParams.set('qr', postPayload.qr);
+                    fallbackUrl.searchParams.set('session', postPayload.session);
+                    fallbackUrl.searchParams.set('komisi', postPayload.namaKomisi);
+                    fallbackUrl.searchParams.set('t', String(Date.now()));
+                    const getRes = await fetch(fallbackUrl.toString(), { method: 'GET', redirect: 'follow' });
+                    if (getRes.ok) {
+                        const getJson = await getRes.json();
+                        if (getJson && getJson.success === false) {
+                            showToast(`Info Sheet: ${getJson.message || 'Pastikan No_Registrasi ada di sheet Peserta'}`, 'warning');
+                        } else {
+                            setTimeout(() => syncFromGoogleSheets(false), 600);
+                        }
+                    }
+                } catch (err2) {
+                    showToast('Koneksi ke Google Sheet terganggu. Periksa jaringan internet HP.', 'error');
                 }
             }
         }
