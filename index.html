@@ -108,9 +108,9 @@
                             <h1 class="font-display font-extrabold text-lg sm:text-xl tracking-tight text-white">
                                 PresensiQR <span class="text-amber-400">Multi-Node</span>
                             </h1>
-                            <button type="button" onclick="handleCloudBadgeClick()" id="cloud-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 cursor-pointer hover:opacity-90 transition" title="Klik untuk kelola koneksi Cloud Google Sheets">
+                            <span id="cloud-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
                                 <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Mode Lokal
-                            </button>
+                            </span>
                             <span id="navbar-commission-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700">
                                 <i class="fa-solid fa-layer-group text-amber-400 text-[10px]"></i>
                                 <span id="navbar-commission-text">Rapat Pleno</span>
@@ -224,20 +224,6 @@
                     <p class="font-bold text-rose-300">File Dibuka Secara Lokal (file://)</p>
                     <p class="mt-0.5 text-rose-200/90">Browser memblokir akses webcam/kamera HP pada protokol <code class="bg-black/40 px-1.5 py-0.5 rounded">file://</code>. Jalankan melalui server lokal (<code class="bg-black/40 px-1.5 py-0.5 rounded">localhost</code>) atau hosting HTTPS (Netlify/Vercel/GitHub Pages), atau gunakan tombol <strong>Simulasi Scan QR Cepat</strong> di bawah untuk pengujian.</p>
                 </div>
-            </div>
-
-            <!-- Banner Bantuan Cepat Saat HP Masih Mode Lokal -->
-            <div id="local-mode-banner" class="hidden bg-amber-500/15 border border-amber-500/40 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-amber-100 text-xs sm:text-sm">
-                <div class="flex items-start gap-3">
-                    <i class="fa-solid fa-cloud-arrow-up text-amber-400 text-lg mt-0.5 shrink-0"></i>
-                    <div>
-                        <p class="font-bold text-amber-300">HP Masih Berjalan dalam Mode Lokal (Data Belum Terkirim ke Google Sheet)</p>
-                        <p class="mt-0.5 text-amber-200/90">Klik tombol <strong>Hubungkan Cloud Sekarang</strong> di samping, atau buka HP menggunakan <strong>Short Link Scan</strong> dari laptop admin.</p>
-                    </div>
-                </div>
-                <button type="button" onclick="quickConnectDefaultOrPromptCloud()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition shrink-0 flex items-center justify-center gap-1.5 shadow-lg">
-                    <i class="fa-solid fa-plug-circle-check"></i> Hubungkan Cloud Sekarang
-                </button>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -1289,8 +1275,7 @@ function getLatestProjectorLogs(ss) {
         let projectorFilterCommission = 'ALL';
         let projectorFilterSession = 'ALL';
 
-        // URL Web App default dari sheet 'Pengaturan' (gasWebAppUrl) agar HP otomatis Cloud Aktif
-        const DEFAULT_GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwq8_R88fNRKFrNQwssgS_lejJjon5DCClmCZ9rglOnw_cmT_rltibD7IQg90Yv5VE8ZA/exec';
+        const DEFAULT_GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwq8_R88fNRKFrNQwssgS_IejJJon5DCClmCZ9rglOnw_cmT_rItibD7IQg90Yv5VE8ZA/exec';
         let gasWebAppUrl = localStorage.getItem('qr_gas_url') || DEFAULT_GAS_WEB_APP_URL;
         let gasParticipantSheetName = localStorage.getItem('qr_gas_participant_sheet') || 'Peserta';
         let directGoogleSheetUrl = localStorage.getItem('qr_direct_gsheet_url') || '';
@@ -1941,74 +1926,25 @@ function getLatestProjectorLogs(ss) {
                     await fetch(gasWebAppUrl, {
                         method: 'POST',
                         mode: 'no-cors',
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: JSON.stringify({
-                            action: 'update_settings',
-                            settings: { adminPin: newPin }
-                        })
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ type: 'setAdminPin', pin: adminPin })
                     });
+                    showToast('Password/PIN Admin baru berhasil disimpan ke Sheet Pengaturan!', 'success');
+                    return;
                 } catch (err) {}
             }
-            showToast('Password / PIN Admin berhasil diperbarui!', 'success');
-        }
-
-        function applyAdminAndScannerStateUI() {
-            const lockScreen = document.getElementById('admin-lock-screen');
-            const unlockedContent = document.getElementById('admin-unlocked-content');
-            const tabLockIcon = document.getElementById('cloud-tab-lock-icon');
-            if (lockScreen) lockScreen.classList.toggle('hidden', isAdminAuthenticated);
-            if (unlockedContent) unlockedContent.classList.toggle('hidden', !isAdminAuthenticated);
-            if (tabLockIcon) {
-                tabLockIcon.className = isAdminAuthenticated
-                    ? 'fa-solid fa-lock-open text-emerald-400'
-                    : 'fa-solid fa-lock text-amber-400';
-            }
-
-            const allowed = isActiveCommissionScannerAllowed();
-            const disabledOverlay = document.getElementById('scanner-disabled-overlay');
-            const disabledMsgEl = document.getElementById('scanner-disabled-message');
-            if (disabledOverlay) disabledOverlay.classList.toggle('hidden', allowed);
-            if (disabledMsgEl) {
-                disabledMsgEl.textContent = !scannerEnabled
-                    ? scannerDisabledMessage
-                    : `Pemindaian QR Code untuk ${activeCommission} sedang dinonaktifkan oleh Admin Panitia.`;
-            }
-
-            const adminBadge = document.getElementById('admin-scanner-badge');
-            const masterBtn = document.getElementById('btn-toggle-scanner-master');
-            const masterBtnText = document.getElementById('btn-toggle-scanner-master-text');
-            const msgInput = document.getElementById('input-scanner-disabled-msg');
-            if (msgInput && !msgInput.value) msgInput.value = scannerDisabledMessage;
-
-            if (adminBadge) {
-                if (scannerEnabled) {
-                    adminBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-                    adminBadge.textContent = 'SCANNER AKTIF';
-                } else {
-                    adminBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/30';
-                    adminBadge.textContent = 'SCANNER NONAKTIF';
-                }
-            }
-            if (masterBtn && masterBtnText) {
-                if (scannerEnabled) {
-                    masterBtn.className = 'px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 transition shadow-lg';
-                    masterBtnText.textContent = 'Nonaktifkan Scanner';
-                } else {
-                    masterBtn.className = 'px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-extrabold flex items-center gap-2 transition shadow-lg';
-                    masterBtnText.textContent = 'Aktifkan Scanner';
-                }
-            }
+            showToast('Password/PIN Admin baru berhasil disimpan secara lokal.', 'success');
         }
 
         function toggleScannerMasterEnabled() {
             scannerEnabled = !scannerEnabled;
-            localStorage.setItem('qr_scanner_enabled', String(scannerEnabled));
+            localStorage.setItem('qr_scanner_enabled', scannerEnabled ? 'true' : 'false');
             applyAdminAndScannerStateUI();
             if (!isActiveCommissionScannerAllowed() && isCameraRunning) {
                 stopCamera();
             }
             pushScannerStatusToCloud();
-            showToast(scannerEnabled ? 'Seluruh scanner presensi diaktifkan.' : 'Seluruh scanner presensi dinonaktifkan.', scannerEnabled ? 'success' : 'warning');
+            showToast(scannerEnabled ? 'Master Scanner diaktifkan.' : 'Seluruh Scanner dinonaktifkan oleh Admin.', scannerEnabled ? 'success' : 'warning');
         }
 
         function saveScannerDisabledMessage() {
@@ -2027,121 +1963,144 @@ function getLatestProjectorLogs(ss) {
                 await fetch(gasWebAppUrl, {
                     method: 'POST',
                     mode: 'no-cors',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        action: 'update_settings',
-                        settings: {
-                            scannerEnabled: String(scannerEnabled),
-                            scannerDisabledMessage,
-                            disabledCommissionsJson: JSON.stringify(disabledCommissions)
-                        }
+                        type: 'setScannerStatus',
+                        enabled: scannerEnabled,
+                        message: scannerDisabledMessage,
+                        disabledCommissions
                     })
                 });
             } catch (e) {}
         }
 
+        function applyAdminAndScannerStateUI() {
+            const lockScreen = document.getElementById('admin-lock-screen');
+            const unlockedContent = document.getElementById('admin-unlocked-content');
+            const lockIcon = document.getElementById('cloud-tab-lock-icon');
+
+            if (lockScreen) lockScreen.classList.toggle('hidden', isAdminAuthenticated);
+            if (unlockedContent) unlockedContent.classList.toggle('hidden', !isAdminAuthenticated);
+            if (lockIcon) {
+                lockIcon.className = isAdminAuthenticated
+                    ? 'fa-solid fa-lock-open text-emerald-400'
+                    : 'fa-solid fa-lock text-amber-400';
+            }
+
+            // Master switch UI
+            const badge = document.getElementById('admin-scanner-badge');
+            const btnText = document.getElementById('btn-toggle-scanner-master-text');
+            const btnMaster = document.getElementById('btn-toggle-scanner-master');
+            const msgInput = document.getElementById('input-scanner-disabled-msg');
+            if (msgInput) msgInput.value = scannerDisabledMessage;
+
+            if (badge && btnText && btnMaster) {
+                if (scannerEnabled) {
+                    badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                    badge.textContent = 'SCANNER AKTIF';
+                    btnText.textContent = 'Nonaktifkan Scanner';
+                    btnMaster.className = 'px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 transition shadow-lg';
+                } else {
+                    badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/30';
+                    badge.textContent = 'SCANNER NONAKTIF';
+                    btnText.textContent = 'Aktifkan Scanner';
+                    btnMaster.className = 'px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-extrabold flex items-center gap-2 transition shadow-lg';
+                }
+            }
+
+            // Overlay penguncian di layar scanner
+            const overlay = document.getElementById('scanner-disabled-overlay');
+            const overlayMsg = document.getElementById('scanner-disabled-message');
+            const allowed = isActiveCommissionScannerAllowed();
+            if (overlay) overlay.classList.toggle('hidden', allowed);
+            if (overlayMsg) {
+                overlayMsg.textContent = !scannerEnabled
+                    ? scannerDisabledMessage
+                    : `Sesi pemindaian khusus untuk ${activeCommission} sedang dinonaktifkan oleh Admin Panitia.`;
+            }
+        }
+
         function handleScannerSizeConfigChange() {
             const areaSel = document.getElementById('scanner-area-size-select');
-            const boxSlider = document.getElementById('scanner-qrbox-slider');
+            const qrSlider = document.getElementById('scanner-qrbox-slider');
             scannerSizeConfig.areaSize = areaSel?.value || 'xlarge';
-            scannerSizeConfig.qrbox = parseInt(boxSlider?.value || '460', 10);
+            scannerSizeConfig.qrbox = parseInt(qrSlider?.value || '460', 10);
             localStorage.setItem('qr_scanner_size_config', JSON.stringify(scannerSizeConfig));
             applyScannerSizeConfigUI();
+            if (isCameraRunning) {
+                stopCamera().then(() => startCamera());
+            }
         }
 
         function applyScannerSizeConfigUI() {
             const areaSel = document.getElementById('scanner-area-size-select');
-            const boxSlider = document.getElementById('scanner-qrbox-slider');
-            const boxLabel = document.getElementById('scanner-qrbox-label');
+            const qrSlider = document.getElementById('scanner-qrbox-slider');
+            const qrLabel = document.getElementById('scanner-qrbox-label');
             const viewport = document.getElementById('camera-viewport-container');
-            if (areaSel) areaSel.value = scannerSizeConfig.areaSize || 'xlarge';
-            if (boxSlider) boxSlider.value = String(scannerSizeConfig.qrbox || 460);
-            if (boxLabel) boxLabel.textContent = `${scannerSizeConfig.qrbox || 460} x ${scannerSizeConfig.qrbox || 460} px`;
+
+            if (areaSel) areaSel.value = scannerSizeConfig.areaSize;
+            if (qrSlider) qrSlider.value = scannerSizeConfig.qrbox;
+            if (qrLabel) qrLabel.textContent = `${scannerSizeConfig.qrbox} x ${scannerSizeConfig.qrbox} px`;
+
             if (viewport) {
-                const heightMap = { standard: '360px', large: '480px', xlarge: '620px' };
-                viewport.style.minHeight = heightMap[scannerSizeConfig.areaSize] || '620px';
+                const heightMap = {
+                    standard: 'min-h-[360px]',
+                    large: 'min-h-[480px]',
+                    xlarge: 'min-h-[620px]'
+                };
+                viewport.classList.remove('min-h-[360px]', 'min-h-[480px]', 'min-h-[620px]', 'sm:min-h-[480px]');
+                viewport.classList.add(heightMap[scannerSizeConfig.areaSize] || 'min-h-[620px]');
             }
         }
 
         // =====================================================================
-        // 6. PENGATURAN TAMPILAN ACARA & LOGO PROYEKTOR TIAP KOMISI
+        // 6. TAMPILAN ACARA & LOGO PROYEKTOR (DEFAULT + PER KOMISI)
         // =====================================================================
-        function getEffectiveAppearance(commKey) {
-            const specific = (commKey && commKey !== 'ALL') ? commissionAppearances[commKey] : null;
-            return {
-                subtitle: (specific && specific.subtitle) ? specific.subtitle : eventSubtitle,
-                title: (specific && specific.title) ? specific.title : eventTitle,
-                logo: (specific && specific.logo) ? specific.logo : customLogoData
-            };
-        }
-
-        function applyEventAppearanceUI() {
-            const eff = getEffectiveAppearance(projectorFilterCommission);
-            const subEl = document.getElementById('projector-event-subtitle');
-            const titleEl = document.getElementById('projector-event-title');
-            const logoImg = document.getElementById('projector-logo-img');
-            const logoDef = document.getElementById('projector-logo-default');
-            if (subEl) subEl.textContent = eff.subtitle;
-            if (titleEl) titleEl.textContent = eff.title;
-            if (eff.logo) {
-                if (logoImg) {
-                    logoImg.src = normalizeImageUrl(eff.logo);
-                    logoImg.classList.remove('hidden');
-                }
-                logoDef?.classList.add('hidden');
-            } else {
-                logoImg?.classList.add('hidden');
-                logoDef?.classList.remove('hidden');
-            }
-        }
-
         function loadAppearanceEditorForTarget(target) {
             editingAppearanceTarget = target || 'ALL';
             const badge = document.getElementById('appearance-editing-badge');
             const resetBtn = document.getElementById('btn-reset-commission-appearance');
-            const subInp = document.getElementById('input-event-subtitle');
-            const titleInp = document.getElementById('input-event-title');
-            const previewImg = document.getElementById('settings-logo-preview');
-            const defaultIcon = document.getElementById('settings-logo-default');
+            const subInput = document.getElementById('input-event-subtitle');
+            const titleInput = document.getElementById('input-event-title');
+            const logoUrlInput = document.getElementById('input-logo-url');
 
-            const eff = getEffectiveAppearance(editingAppearanceTarget);
-            if (badge) {
-                badge.textContent = editingAppearanceTarget === 'ALL'
-                    ? 'Mengatur: Default (Semua Komisi)'
-                    : `Mengatur: ${editingAppearanceTarget}`;
-            }
-            if (resetBtn) {
-                resetBtn.classList.toggle('hidden', editingAppearanceTarget === 'ALL' || !commissionAppearances[editingAppearanceTarget]);
-            }
-            if (subInp) subInp.value = eff.subtitle;
-            if (titleInp) titleInp.value = eff.title;
-            if (eff.logo) {
-                if (previewImg) {
-                    previewImg.src = normalizeImageUrl(eff.logo);
-                    previewImg.classList.remove('hidden');
-                }
-                defaultIcon?.classList.add('hidden');
+            if (editingAppearanceTarget === 'ALL') {
+                if (badge) badge.textContent = 'Mengatur: Default (Semua Komisi)';
+                if (resetBtn) resetBtn.classList.add('hidden');
+                if (subInput) subInput.value = eventSubtitle;
+                if (titleInput) titleInput.value = eventTitle;
+                if (logoUrlInput) logoUrlInput.value = customLogoData && !customLogoData.startsWith('data:') ? customLogoData : '';
+                updateSettingsLogoPreview(customLogoData);
             } else {
-                previewImg?.classList.add('hidden');
-                defaultIcon?.classList.remove('hidden');
+                const custom = commissionAppearances[editingAppearanceTarget] || {};
+                if (badge) badge.textContent = `Mengatur Khusus: ${editingAppearanceTarget}`;
+                if (resetBtn) resetBtn.classList.toggle('hidden', !commissionAppearances[editingAppearanceTarget]);
+                if (subInput) subInput.value = custom.subtitle || eventSubtitle;
+                if (titleInput) titleInput.value = custom.title || editingAppearanceTarget.toUpperCase();
+                const logoVal = custom.logo !== undefined ? custom.logo : customLogoData;
+                if (logoUrlInput) logoUrlInput.value = logoVal && !logoVal.startsWith('data:') ? logoVal : '';
+                updateSettingsLogoPreview(logoVal);
             }
         }
 
         function saveEventAppearance() {
-            const subVal = document.getElementById('input-event-subtitle')?.value || 'SELAMAT DATANG';
-            const titleVal = document.getElementById('input-event-title')?.value || 'RAPAT PLENO & SIDANG KOMISI';
+            const subVal = document.getElementById('input-event-subtitle')?.value || '';
+            const titleVal = document.getElementById('input-event-title')?.value || '';
+
             if (editingAppearanceTarget === 'ALL') {
-                eventSubtitle = subVal;
-                eventTitle = titleVal;
+                eventSubtitle = subVal || 'SELAMAT DATANG';
+                eventTitle = titleVal || 'RAPAT PLENO & SIDANG KOMISI';
                 localStorage.setItem('qr_event_subtitle', eventSubtitle);
                 localStorage.setItem('qr_event_title', eventTitle);
             } else {
+                const prev = commissionAppearances[editingAppearanceTarget] || {};
                 commissionAppearances[editingAppearanceTarget] = {
-                    ...(commissionAppearances[editingAppearanceTarget] || {}),
+                    ...prev,
                     subtitle: subVal,
                     title: titleVal
                 };
                 localStorage.setItem('qr_commission_appearances', JSON.stringify(commissionAppearances));
+                document.getElementById('btn-reset-commission-appearance')?.classList.remove('hidden');
             }
             applyEventAppearanceUI();
         }
@@ -2152,69 +2111,99 @@ function getLatestProjectorLogs(ss) {
             const reader = new FileReader();
             reader.onload = () => {
                 const dataUrl = String(reader.result || '');
-                if (editingAppearanceTarget === 'ALL') {
-                    customLogoData = dataUrl;
-                    localStorage.setItem('qr_custom_logo', customLogoData);
-                } else {
-                    commissionAppearances[editingAppearanceTarget] = {
-                        ...(commissionAppearances[editingAppearanceTarget] || {}),
-                        logo: dataUrl
-                    };
-                    localStorage.setItem('qr_commission_appearances', JSON.stringify(commissionAppearances));
-                }
-                loadAppearanceEditorForTarget(editingAppearanceTarget);
-                applyEventAppearanceUI();
-                showToast('Logo acara berhasil diperbarui!', 'success');
+                setLogoForCurrentTarget(dataUrl);
+                showToast('Logo berhasil diunggah dan diterapkan!', 'success');
             };
             reader.readAsDataURL(file);
         }
 
         function applyLogoUrl() {
-            const url = (document.getElementById('input-logo-url')?.value || '').trim();
-            if (!url) return;
-            const normalized = normalizeImageUrl(url);
-            if (editingAppearanceTarget === 'ALL') {
-                customLogoData = normalized;
-                localStorage.setItem('qr_custom_logo', customLogoData);
-            } else {
-                commissionAppearances[editingAppearanceTarget] = {
-                    ...(commissionAppearances[editingAppearanceTarget] || {}),
-                    logo: normalized
-                };
-                localStorage.setItem('qr_commission_appearances', JSON.stringify(commissionAppearances));
-            }
-            loadAppearanceEditorForTarget(editingAppearanceTarget);
-            applyEventAppearanceUI();
+            const raw = document.getElementById('input-logo-url')?.value || '';
+            const normalized = normalizeImageUrl(raw);
+            setLogoForCurrentTarget(normalized);
             showToast('URL logo berhasil diterapkan!', 'success');
         }
 
         function resetDefaultLogo() {
+            setLogoForCurrentTarget('');
+            const urlInp = document.getElementById('input-logo-url');
+            if (urlInp) urlInp.value = '';
+            showToast('Logo dikembalikan ke ikon default.', 'info');
+        }
+
+        function setLogoForCurrentTarget(logoSrc) {
             if (editingAppearanceTarget === 'ALL') {
-                customLogoData = '';
-                localStorage.removeItem('qr_custom_logo');
-            } else if (commissionAppearances[editingAppearanceTarget]) {
-                delete commissionAppearances[editingAppearanceTarget].logo;
+                customLogoData = logoSrc;
+                localStorage.setItem('qr_custom_logo', customLogoData);
+            } else {
+                const prev = commissionAppearances[editingAppearanceTarget] || {};
+                commissionAppearances[editingAppearanceTarget] = {
+                    ...prev,
+                    subtitle: prev.subtitle || eventSubtitle,
+                    title: prev.title || editingAppearanceTarget.toUpperCase(),
+                    logo: logoSrc
+                };
                 localStorage.setItem('qr_commission_appearances', JSON.stringify(commissionAppearances));
             }
-            loadAppearanceEditorForTarget(editingAppearanceTarget);
+            updateSettingsLogoPreview(logoSrc);
             applyEventAppearanceUI();
-            showToast('Logo dikembalikan ke default.', 'info');
         }
 
         function resetCommissionAppearance() {
-            if (editingAppearanceTarget !== 'ALL' && commissionAppearances[editingAppearanceTarget]) {
-                delete commissionAppearances[editingAppearanceTarget];
-                localStorage.setItem('qr_commission_appearances', JSON.stringify(commissionAppearances));
-                loadAppearanceEditorForTarget(editingAppearanceTarget);
-                applyEventAppearanceUI();
-                showToast('Tampilan komisi dikembalikan ke pengaturan default.', 'info');
-            }
+            if (editingAppearanceTarget === 'ALL') return;
+            delete commissionAppearances[editingAppearanceTarget];
+            localStorage.setItem('qr_commission_appearances', JSON.stringify(commissionAppearances));
+            loadAppearanceEditorForTarget(editingAppearanceTarget);
+            applyEventAppearanceUI();
+            showToast(`Tampilan ${editingAppearanceTarget} dikembalikan ke pengaturan default.`, 'info');
         }
 
         function copyCurrentTargetProjectorLink() {
-            const cIdx = editingAppearanceTarget === 'ALL' ? -1 : commissions.indexOf(editingAppearanceTarget);
-            const url = buildShortShareUrl({ commIndex: cIdx, isProjector: true });
-            copyShortenedLink(url, `Short Link Proyektor (${editingAppearanceTarget})`);
+            if (editingAppearanceTarget === 'ALL') {
+                const url = buildShortShareUrl({ isProjector: true });
+                copyShortenedLink(url, 'Short Link Proyektor Utama berhasil disalin!');
+            } else {
+                copyCommissionLink(editingAppearanceTarget, 'projector');
+            }
+        }
+
+        function updateSettingsLogoPreview(src) {
+            const defIcon = document.getElementById('settings-logo-default');
+            const img = document.getElementById('settings-logo-preview');
+            if (!defIcon || !img) return;
+            if (src) {
+                img.src = src;
+                img.classList.remove('hidden');
+                defIcon.classList.add('hidden');
+            } else {
+                img.classList.add('hidden');
+                defIcon.classList.remove('hidden');
+            }
+        }
+
+        function applyEventAppearanceUI() {
+            const activeCustom = projectorFilterCommission !== 'ALL' ? commissionAppearances[projectorFilterCommission] : null;
+            const displaySub = activeCustom?.subtitle || eventSubtitle;
+            const displayTitle = activeCustom?.title || (projectorFilterCommission !== 'ALL' ? projectorFilterCommission.toUpperCase() : eventTitle);
+            const displayLogo = activeCustom && activeCustom.logo !== undefined ? activeCustom.logo : customLogoData;
+
+            const subEl = document.getElementById('projector-event-subtitle');
+            const titleEl = document.getElementById('projector-event-title');
+            const defIcon = document.getElementById('projector-logo-default');
+            const imgEl = document.getElementById('projector-logo-img');
+
+            if (subEl) subEl.textContent = displaySub;
+            if (titleEl) titleEl.textContent = displayTitle;
+            if (defIcon && imgEl) {
+                if (displayLogo) {
+                    imgEl.src = displayLogo;
+                    imgEl.classList.remove('hidden');
+                    defIcon.classList.add('hidden');
+                } else {
+                    imgEl.classList.add('hidden');
+                    defIcon.classList.remove('hidden');
+                }
+            }
         }
 
         // =====================================================================
@@ -2752,78 +2741,30 @@ function getLatestProjectorLogs(ss) {
             showToast(`Hadir: ${participant.name} • ${activeCommission} (${activeSession})`, 'success');
 
             if (gasWebAppUrl) {
-                const qrPayloadToSend = participant.payloadQr || participant.id;
-                const postPayload = {
-                    action: 'scan_presensi',
-                    qr: qrPayloadToSend,
-                    noRegistrasi: participant.id,
-                    namaPeserta: participant.name,
-                    asalDpdUnit: participant.origin,
-                    namaKomisi: activeCommission,
-                    ruanganSidang: roomName,
-                    session: activeSession,
-                    statusVerifikasi: participant.verificationStatus || 'Terverifikasi',
-                    perangkatPetugas: 'Portal-Web-Presensi',
-                    ...logEntry
-                };
-                sendScanToGoogleSheet(postPayload);
-            }
-        }
-
-        async function sendScanToGoogleSheet(postPayload) {
-            if (!gasWebAppUrl) return;
-            try {
-                // Gunakan POST text/plain standar (tanpa no-cors) agar Google Apps Script mengeksekusi doPost
-                // dan mengembalikan respons JSON { success: true/false, message: ... }
-                const res = await fetch(gasWebAppUrl, {
-                    method: 'POST',
-                    redirect: 'follow',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(postPayload)
-                });
-                if (res.ok) {
-                    const result = await res.json();
-                    if (result && result.success === false) {
-                        showToast(`Gagal simpan ke Google Sheet: ${result.message || 'No_Registrasi tidak ditemukan di sheet Peserta'}`, 'error');
-                    } else if (result && result.success === true) {
-                        showToast(`Tersimpan ke Google Sheet (${result.name || postPayload.namaPeserta})!`, 'success');
-                        setTimeout(() => syncFromGoogleSheets(false), 600);
-                    }
-                    return;
-                }
-            } catch (err) {
-                // Fallback 1: kirim via GET
                 try {
-                    const fallbackUrl = new URL(gasWebAppUrl);
-                    fallbackUrl.searchParams.set('action', 'scan_presensi');
-                    fallbackUrl.searchParams.set('qr', postPayload.qr);
-                    fallbackUrl.searchParams.set('session', postPayload.session);
-                    fallbackUrl.searchParams.set('komisi', postPayload.namaKomisi);
-                    fallbackUrl.searchParams.set('t', String(Date.now()));
-                    const getRes = await fetch(fallbackUrl.toString(), { method: 'GET', redirect: 'follow' });
-                    if (getRes.ok) {
-                        const getJson = await getRes.json();
-                        if (getJson && getJson.success === false) {
-                            showToast(`Info Sheet: ${getJson.message || 'Pastikan No_Registrasi ada di sheet Peserta'}`, 'warning');
-                        } else {
-                            setTimeout(() => syncFromGoogleSheets(false), 600);
-                        }
-                        return;
+                    const res = await fetch(gasWebAppUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: 'scan_presensi',
+                            qr: participant.payloadQr || participant.id,
+                            noRegistrasi: participant.id,
+                            namaPeserta: participant.name,
+                            asalDpdUnit: participant.origin,
+                            namaKomisi: activeCommission,
+                            ruanganSidang: roomName,
+                            session: activeSession,
+                            statusVerifikasi: participant.verificationStatus || 'Terverifikasi',
+                            perangkatPetugas: 'Portal-Web-Presensi',
+                            ...logEntry
+                        })
+                    });
+                    const resJson = await res.json();
+                    if (resJson && resJson.success === false) {
+                        showToast('Gagal simpan ke Google Sheet: ' + (resJson.message || 'Unknown error'), 'error');
                     }
-                } catch (err2) {
-                    // Fallback 2: Mode no-cors fire-and-forget untuk browser HP yang memblokir redirect CORS googleusercontent
-                    try {
-                        await fetch(gasWebAppUrl, {
-                            method: 'POST',
-                            mode: 'no-cors',
-                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                            body: JSON.stringify(postPayload)
-                        });
-                        showToast(`Terkirim ke Google Sheet (${postPayload.namaPeserta}).`, 'success');
-                        setTimeout(() => syncFromGoogleSheets(false), 1200);
-                    } catch (err3) {
-                        showToast('Koneksi ke Google Sheet terganggu. Periksa jaringan internet HP.', 'error');
-                    }
+                } catch (e) {
+                    showToast('Gagal kirim ke Google Sheet (cek koneksi internet/URL Cloud).', 'error');
                 }
             }
         }
@@ -3364,49 +3305,24 @@ function getLatestProjectorLogs(ss) {
         // =====================================================================
         // 11. SINKRONISASI CLOUD GOOGLE APPS SCRIPT & AUTO-POLLING 2.5 DETIK
         // =====================================================================
-        function handleCloudBadgeClick() {
-            if (!gasWebAppUrl) {
-                quickConnectDefaultOrPromptCloud();
-            } else {
-                syncFromGoogleSheets(true);
-            }
-        }
-
-        function quickConnectDefaultOrPromptCloud() {
-            if (DEFAULT_GAS_WEB_APP_URL) {
-                gasWebAppUrl = DEFAULT_GAS_WEB_APP_URL;
-                localStorage.setItem('qr_gas_url', gasWebAppUrl);
-                updateCloudStatusBadge();
-                syncFromGoogleSheets(true);
-                startAutoPolling();
-                showToast('Berhasil beralih ke Cloud Aktif! Sinkronisasi dengan Google Sheet berjalan.', 'success');
-            } else {
-                switchTab('cloud');
-            }
-        }
-
         function updateCloudStatusBadge() {
             const badge = document.getElementById('cloud-status-badge');
-            const localBanner = document.getElementById('local-mode-banner');
             const input = document.getElementById('gas-url-input');
             const sheetInput = document.getElementById('gas-participant-sheet-input');
             const directSheetInput = document.getElementById('direct-gsheet-url-input');
             if (input && gasWebAppUrl) input.value = gasWebAppUrl;
             if (sheetInput && gasParticipantSheetName) sheetInput.value = gasParticipantSheetName;
             if (directSheetInput && directGoogleSheetUrl) directSheetInput.value = directGoogleSheetUrl;
-            if (localBanner) {
-                localBanner.classList.toggle('hidden', Boolean(gasWebAppUrl));
-            }
             if (!badge) return;
 
             if (gasWebAppUrl) {
-                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 cursor-pointer hover:opacity-90 transition';
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
                 badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Cloud Aktif`;
             } else if (directGoogleSheetUrl) {
-                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30 cursor-pointer hover:opacity-90 transition';
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30';
                 badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span> Google Sheet Terhubung`;
             } else {
-                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 cursor-pointer hover:opacity-90 transition';
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30';
                 badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Mode Lokal`;
             }
         }
@@ -3585,7 +3501,8 @@ function getLatestProjectorLogs(ss) {
         async function fetchCommissionsFromCloud() {
             if (!gasWebAppUrl) return;
             try {
-                const kJson = await fetchGasJsonWithFallback(`${gasWebAppUrl}?action=get_all&t=${Date.now()}`);
+                const kRes = await fetch(`${gasWebAppUrl}?action=get_all&t=${Date.now()}`);
+                const kJson = await kRes.json();
                 const komList = (kJson && Array.isArray(kJson.commissions)) ? kJson.commissions : [];
                 if (komList.length > 0) {
                     const updatedNames = [ALL_COMMISSIONS_LABEL];
@@ -3615,55 +3532,6 @@ function getLatestProjectorLogs(ss) {
             } catch (e) {}
         }
 
-        function fetchGasJsonWithFallback(url) {
-            return new Promise(async (resolve, reject) => {
-                // Percobaan 1: fetch standar dengan redirect follow
-                try {
-                    const res = await fetch(url, { method: 'GET', redirect: 'follow', cache: 'no-store' });
-                    if (res.ok) {
-                        const data = await res.json();
-                        return resolve(data);
-                    }
-                } catch (e) {}
-
-                // Percobaan 2: CORS Proxy publik read-only apabila browser HP memblokir redirect lintas domain googleusercontent
-                try {
-                    const proxyRes = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`, { cache: 'no-store' });
-                    if (proxyRes.ok) {
-                        const text = await proxyRes.text();
-                        const parsed = JSON.parse(text);
-                        return resolve(parsed);
-                    }
-                } catch (e2) {}
-
-                // Percobaan 3: JSONP (<script>) jika endpoint mendukung parameter callback/prefix
-                const cbName = 'gas_cb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
-                const script = document.createElement('script');
-                const timer = setTimeout(() => {
-                    delete window[cbName];
-                    script.remove();
-                    reject(new Error('Timeout mengambil data dari Google Apps Script'));
-                }, 8000);
-
-                window[cbName] = (payload) => {
-                    clearTimeout(timer);
-                    delete window[cbName];
-                    script.remove();
-                    resolve(payload);
-                };
-
-                const sep = url.includes('?') ? '&' : '?';
-                script.src = `${url}${sep}callback=${cbName}&prefix=${cbName}`;
-                script.onerror = () => {
-                    clearTimeout(timer);
-                    delete window[cbName];
-                    script.remove();
-                    reject(new Error('Gagal memuat script endpoint Apps Script'));
-                };
-                document.head.appendChild(script);
-            });
-        }
-
         async function fetchParticipantsFromCloud(notify = false) {
             if (!gasWebAppUrl) {
                 if (directGoogleSheetUrl) {
@@ -3674,7 +3542,8 @@ function getLatestProjectorLogs(ss) {
                 return;
             }
             try {
-                const pJson = await fetchGasJsonWithFallback(`${gasWebAppUrl}?action=get_all&t=${Date.now()}`);
+                const pRes = await fetch(`${gasWebAppUrl}?action=get_all&t=${Date.now()}`);
+                const pJson = await pRes.json();
                 if (pJson && (pJson.success || pJson.status === 'ok')) {
                     // 1. Sinkronkan Pengaturan (termasuk adminPin dari sheet Pengaturan)
                     const evSettings = pJson.event || pJson.settings || {};
@@ -3709,40 +3578,42 @@ function getLatestProjectorLogs(ss) {
                         }
                     }
 
-                    // 3. Sinkronkan Daftar Peserta dari sheet Peserta
-                    const rawParticipants = Array.isArray(pJson.participants) ? pJson.participants : [];
+                    // 3. Sinkronkan Data Peserta dari sheet Peserta (format Code_Rakerwil_PKS_Jateng_2026)
+                    const rawParticipants = Array.isArray(pJson.participants) ? pJson.participants : (Array.isArray(pJson.data) ? pJson.data : []);
                     if (rawParticipants.length > 0) {
-                        const mappedParticipants = rawParticipants
-                            .filter(p => String(p.regId || p.id || '').trim() && String(p.name || '').trim())
+                        participants = rawParticipants
+                            .filter(p => (p.regId || p.id) && p.name)
                             .map(p => {
-                                const pId = String(p.regId || p.id).trim().toUpperCase();
-                                const pName = String(p.name).trim();
-                                const pOrigin = String(p.unit || p.origin || '-').trim();
-                                const pComm = String(p.commissionName || p.commission || commissions[1] || commissions[0]).trim();
-                                const pRoom = String(p.room || commissionRooms[pComm] || '-').trim();
+                                const pId = String(p.regId || p.id || '').trim().toUpperCase();
+                                const pComm = String(p.commissionName || p.commission || '').trim();
+                                const pRoom = String(p.room || '').trim();
+                                if (pComm && !/^kom-\d+$/i.test(pComm) && !commissions.includes(pComm)) {
+                                    commissions.push(pComm);
+                                }
+                                if (pComm && pRoom) {
+                                    commissionRooms[pComm] = pRoom;
+                                }
                                 return {
                                     id: pId,
-                                    payloadQr: String(p.qrPayload || `${pId}|${pName}|${pOrigin}|${pComm}`).trim(),
-                                    name: pName,
-                                    origin: pOrigin,
-                                    commissionId: String(p.commissionId || commissionIds[pComm] || 'kom-1').trim(),
-                                    commission: pComm,
-                                    room: pRoom,
+                                    payloadQr: p.qrPayload || p.payloadQr || `${pId}|${p.name}|${p.unit || p.origin || ''}|${pComm}`,
+                                    name: String(p.name || '').trim(),
+                                    origin: String(p.unit || p.origin || '-').trim(),
+                                    commissionId: String(p.commissionId || '').trim(),
+                                    commission: pComm || commissions[1] || commissions[0],
+                                    room: pRoom || commissionRooms[pComm] || '-',
                                     phone: String(p.phone || '').trim(),
                                     email: String(p.email || '').trim(),
                                     verificationStatus: String(p.status || 'Terverifikasi').trim(),
-                                    photo: normalizeImageUrl(p.photoUrl || p.photo || '') || getAvatarFallback(pName)
+                                    photo: normalizeImageUrl(p.photoUrl || p.photo || '') || getAvatarFallback(p.name)
                                 };
                             });
-                        if (mappedParticipants.length > 0) {
-                            participants = mappedParticipants;
-                            localStorage.setItem('qr_participants', JSON.stringify(participants));
-                        }
+                        localStorage.setItem('qr_commissions', JSON.stringify(commissions));
+                        localStorage.setItem('qr_commission_rooms', JSON.stringify(commissionRooms));
+                        localStorage.setItem('qr_participants', JSON.stringify(participants));
                     }
 
-                    // 4. Sinkronkan Log Kehadiran Terbaru (dari latestLogs ATAU fallback dari Status_Presensi sheet Peserta)
-                    const prevTopUid = attendanceLogs[0]?.uid || '';
-                    if (Array.isArray(pJson.latestLogs) && pJson.latestLogs.length > 0) {
+                    // 4. Sinkronkan Log Kehadiran Terbaru (abaikan baris tanpa nama peserta & log sebelum waktu reset)
+                    if (Array.isArray(pJson.latestLogs)) {
                         const validCloudLogs = pJson.latestLogs.filter(item => {
                             const hasName = String(item.name || '').trim().length > 0;
                             const hasId = String(item.id || '').trim().length > 0;
@@ -3755,46 +3626,11 @@ function getLatestProjectorLogs(ss) {
                             }
                             return true;
                         });
+                        const prevTopUid = attendanceLogs[0]?.uid || '';
                         attendanceLogs = validCloudLogs;
                         localStorage.setItem('qr_attendance_logs', JSON.stringify(attendanceLogs));
                         renderAttendanceLogsUI();
                         updateProjectorDisplay(attendanceLogs.length > 0 && attendanceLogs[0]?.uid !== prevTopUid);
-                    } else if (rawParticipants.length > 0) {
-                        // Fallback otomatis untuk Code_Rakerwil_PKS_Jateng_2026_fixed_v4.js bawaan:
-                        // Baca kolom Status_Presensi ("Hadir (Nama Sesi)") & Waktu_Presensi_Akhir dari sheet Peserta
-                        const presentFromSheet = rawParticipants
-                            .filter(p => {
-                                const st = String(p.statusPresensi || '').trim();
-                                return st && /^hadir/i.test(st);
-                            })
-                            .map(p => {
-                                const pId = String(p.regId || p.id || '').trim().toUpperCase();
-                                const stRaw = String(p.statusPresensi || '');
-                                const sessMatch = stRaw.match(/\(([^)]+)\)/);
-                                const parsedSess = sessMatch && sessMatch[1] ? sessMatch[1].trim() : 'Pembukaan';
-                                const timeVal = String(p.waktuPresensiAkhir || '-').trim();
-                                return {
-                                    uid: `SHEET-${pId}-${parsedSess}-${timeVal}`,
-                                    time: timeVal,
-                                    id: pId,
-                                    name: String(p.name || '').trim(),
-                                    origin: String(p.unit || p.origin || '-').trim(),
-                                    photo: normalizeImageUrl(p.photoUrl || p.photo || '') || getAvatarFallback(p.name),
-                                    commission: String(p.commissionName || p.commission || commissions[1] || commissions[0]).trim(),
-                                    room: String(p.room || '').trim(),
-                                    session: parsedSess
-                                };
-                            });
-
-                        if (presentFromSheet.length > 0) {
-                            // Gabungkan dengan log lokal yang belum masuk ke sheet
-                            const existingKeys = new Set(presentFromSheet.map(x => `${x.id}_${x.session}`));
-                            const localOnly = attendanceLogs.filter(x => !existingKeys.has(`${String(x.id).toUpperCase()}_${x.session}`));
-                            attendanceLogs = [...localOnly, ...presentFromSheet];
-                            localStorage.setItem('qr_attendance_logs', JSON.stringify(attendanceLogs));
-                            renderAttendanceLogsUI();
-                            updateProjectorDisplay(attendanceLogs.length > 0 && attendanceLogs[0]?.uid !== prevTopUid);
-                        }
                     }
 
                     renderCommissionSelectors();
