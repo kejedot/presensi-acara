@@ -2792,7 +2792,7 @@ function getLatestProjectorLogs(ss) {
                     return;
                 }
             } catch (err) {
-                // Fallback jika browser HP memblokir redirect POST lintas domain: kirim via GET
+                // Fallback 1: kirim via GET
                 try {
                     const fallbackUrl = new URL(gasWebAppUrl);
                     fallbackUrl.searchParams.set('action', 'scan_presensi');
@@ -2808,9 +2808,22 @@ function getLatestProjectorLogs(ss) {
                         } else {
                             setTimeout(() => syncFromGoogleSheets(false), 600);
                         }
+                        return;
                     }
                 } catch (err2) {
-                    showToast('Koneksi ke Google Sheet terganggu. Periksa jaringan internet HP.', 'error');
+                    // Fallback 2: Mode no-cors fire-and-forget untuk browser HP yang memblokir redirect CORS googleusercontent
+                    try {
+                        await fetch(gasWebAppUrl, {
+                            method: 'POST',
+                            mode: 'no-cors',
+                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                            body: JSON.stringify(postPayload)
+                        });
+                        showToast(`Terkirim ke Google Sheet (${postPayload.namaPeserta}).`, 'success');
+                        setTimeout(() => syncFromGoogleSheets(false), 1200);
+                    } catch (err3) {
+                        showToast('Koneksi ke Google Sheet terganggu. Periksa jaringan internet HP.', 'error');
+                    }
                 }
             }
         }
@@ -3572,8 +3585,7 @@ function getLatestProjectorLogs(ss) {
         async function fetchCommissionsFromCloud() {
             if (!gasWebAppUrl) return;
             try {
-                const kRes = await fetch(`${gasWebAppUrl}?action=get_all&t=${Date.now()}`);
-                const kJson = await kRes.json();
+                const kJson = await fetchGasJsonWithFallback(`${gasWebAppUrl}?action=get_all&t=${Date.now()}`);
                 const komList = (kJson && Array.isArray(kJson.commissions)) ? kJson.commissions : [];
                 if (komList.length > 0) {
                     const updatedNames = [ALL_COMMISSIONS_LABEL];
@@ -3603,6 +3615,55 @@ function getLatestProjectorLogs(ss) {
             } catch (e) {}
         }
 
+        function fetchGasJsonWithFallback(url) {
+            return new Promise(async (resolve, reject) => {
+                // Percobaan 1: fetch standar dengan redirect follow
+                try {
+                    const res = await fetch(url, { method: 'GET', redirect: 'follow', cache: 'no-store' });
+                    if (res.ok) {
+                        const data = await res.json();
+                        return resolve(data);
+                    }
+                } catch (e) {}
+
+                // Percobaan 2: CORS Proxy publik read-only apabila browser HP memblokir redirect lintas domain googleusercontent
+                try {
+                    const proxyRes = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`, { cache: 'no-store' });
+                    if (proxyRes.ok) {
+                        const text = await proxyRes.text();
+                        const parsed = JSON.parse(text);
+                        return resolve(parsed);
+                    }
+                } catch (e2) {}
+
+                // Percobaan 3: JSONP (<script>) jika endpoint mendukung parameter callback/prefix
+                const cbName = 'gas_cb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+                const script = document.createElement('script');
+                const timer = setTimeout(() => {
+                    delete window[cbName];
+                    script.remove();
+                    reject(new Error('Timeout mengambil data dari Google Apps Script'));
+                }, 8000);
+
+                window[cbName] = (payload) => {
+                    clearTimeout(timer);
+                    delete window[cbName];
+                    script.remove();
+                    resolve(payload);
+                };
+
+                const sep = url.includes('?') ? '&' : '?';
+                script.src = `${url}${sep}callback=${cbName}&prefix=${cbName}`;
+                script.onerror = () => {
+                    clearTimeout(timer);
+                    delete window[cbName];
+                    script.remove();
+                    reject(new Error('Gagal memuat script endpoint Apps Script'));
+                };
+                document.head.appendChild(script);
+            });
+        }
+
         async function fetchParticipantsFromCloud(notify = false) {
             if (!gasWebAppUrl) {
                 if (directGoogleSheetUrl) {
@@ -3613,8 +3674,7 @@ function getLatestProjectorLogs(ss) {
                 return;
             }
             try {
-                const pRes = await fetch(`${gasWebAppUrl}?action=get_all&t=${Date.now()}`);
-                const pJson = await pRes.json();
+                const pJson = await fetchGasJsonWithFallback(`${gasWebAppUrl}?action=get_all&t=${Date.now()}`);
                 if (pJson && (pJson.success || pJson.status === 'ok')) {
                     // 1. Sinkronkan Pengaturan (termasuk adminPin dari sheet Pengaturan)
                     const evSettings = pJson.event || pJson.settings || {};
