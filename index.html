@@ -108,9 +108,9 @@
                             <h1 class="font-display font-extrabold text-lg sm:text-xl tracking-tight text-white">
                                 PresensiQR <span class="text-amber-400">Multi-Node</span>
                             </h1>
-                            <span id="cloud-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                            <button type="button" onclick="handleCloudBadgeClick()" id="cloud-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 cursor-pointer hover:opacity-90 transition" title="Klik untuk kelola koneksi Cloud Google Sheets">
                                 <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Mode Lokal
-                            </span>
+                            </button>
                             <span id="navbar-commission-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700">
                                 <i class="fa-solid fa-layer-group text-amber-400 text-[10px]"></i>
                                 <span id="navbar-commission-text">Rapat Pleno</span>
@@ -224,6 +224,20 @@
                     <p class="font-bold text-rose-300">File Dibuka Secara Lokal (file://)</p>
                     <p class="mt-0.5 text-rose-200/90">Browser memblokir akses webcam/kamera HP pada protokol <code class="bg-black/40 px-1.5 py-0.5 rounded">file://</code>. Jalankan melalui server lokal (<code class="bg-black/40 px-1.5 py-0.5 rounded">localhost</code>) atau hosting HTTPS (Netlify/Vercel/GitHub Pages), atau gunakan tombol <strong>Simulasi Scan QR Cepat</strong> di bawah untuk pengujian.</p>
                 </div>
+            </div>
+
+            <!-- Banner Bantuan Cepat Saat HP Masih Mode Lokal -->
+            <div id="local-mode-banner" class="hidden bg-amber-500/15 border border-amber-500/40 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-amber-100 text-xs sm:text-sm">
+                <div class="flex items-start gap-3">
+                    <i class="fa-solid fa-cloud-arrow-up text-amber-400 text-lg mt-0.5 shrink-0"></i>
+                    <div>
+                        <p class="font-bold text-amber-300">HP Masih Berjalan dalam Mode Lokal (Data Belum Terkirim ke Google Sheet)</p>
+                        <p class="mt-0.5 text-amber-200/90">Klik tombol <strong>Hubungkan Cloud Sekarang</strong> di samping, atau buka HP menggunakan <strong>Short Link Scan</strong> dari laptop admin.</p>
+                    </div>
+                </div>
+                <button type="button" onclick="quickConnectDefaultOrPromptCloud()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition shrink-0 flex items-center justify-center gap-1.5 shadow-lg">
+                    <i class="fa-solid fa-plug-circle-check"></i> Hubungkan Cloud Sekarang
+                </button>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -1275,7 +1289,9 @@ function getLatestProjectorLogs(ss) {
         let projectorFilterCommission = 'ALL';
         let projectorFilterSession = 'ALL';
 
-        let gasWebAppUrl = localStorage.getItem('qr_gas_url') || '';
+        // URL Web App default dari sheet 'Pengaturan' (gasWebAppUrl) agar HP otomatis Cloud Aktif
+        const DEFAULT_GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwq8_R88fNRKFrNQwssgS_lejJjon5DCClmCZ9rglOnw_cmT_rltibD7IQg90Yv5VE8ZA/exec';
+        let gasWebAppUrl = localStorage.getItem('qr_gas_url') || DEFAULT_GAS_WEB_APP_URL;
         let gasParticipantSheetName = localStorage.getItem('qr_gas_participant_sheet') || 'Peserta';
         let directGoogleSheetUrl = localStorage.getItem('qr_direct_gsheet_url') || '';
         let pollingIntervalId = null;
@@ -3306,24 +3322,49 @@ function getLatestProjectorLogs(ss) {
         // =====================================================================
         // 11. SINKRONISASI CLOUD GOOGLE APPS SCRIPT & AUTO-POLLING 2.5 DETIK
         // =====================================================================
+        function handleCloudBadgeClick() {
+            if (!gasWebAppUrl) {
+                quickConnectDefaultOrPromptCloud();
+            } else {
+                syncFromGoogleSheets(true);
+            }
+        }
+
+        function quickConnectDefaultOrPromptCloud() {
+            if (DEFAULT_GAS_WEB_APP_URL) {
+                gasWebAppUrl = DEFAULT_GAS_WEB_APP_URL;
+                localStorage.setItem('qr_gas_url', gasWebAppUrl);
+                updateCloudStatusBadge();
+                syncFromGoogleSheets(true);
+                startAutoPolling();
+                showToast('Berhasil beralih ke Cloud Aktif! Sinkronisasi dengan Google Sheet berjalan.', 'success');
+            } else {
+                switchTab('cloud');
+            }
+        }
+
         function updateCloudStatusBadge() {
             const badge = document.getElementById('cloud-status-badge');
+            const localBanner = document.getElementById('local-mode-banner');
             const input = document.getElementById('gas-url-input');
             const sheetInput = document.getElementById('gas-participant-sheet-input');
             const directSheetInput = document.getElementById('direct-gsheet-url-input');
             if (input && gasWebAppUrl) input.value = gasWebAppUrl;
             if (sheetInput && gasParticipantSheetName) sheetInput.value = gasParticipantSheetName;
             if (directSheetInput && directGoogleSheetUrl) directSheetInput.value = directGoogleSheetUrl;
+            if (localBanner) {
+                localBanner.classList.toggle('hidden', Boolean(gasWebAppUrl));
+            }
             if (!badge) return;
 
             if (gasWebAppUrl) {
-                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 cursor-pointer hover:opacity-90 transition';
                 badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Cloud Aktif`;
             } else if (directGoogleSheetUrl) {
-                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30';
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30 cursor-pointer hover:opacity-90 transition';
                 badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span> Google Sheet Terhubung`;
             } else {
-                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30';
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 cursor-pointer hover:opacity-90 transition';
                 badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Mode Lokal`;
             }
         }
