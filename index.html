@@ -2742,23 +2742,14 @@ function getLatestProjectorLogs(ss) {
 
             if (gasWebAppUrl) {
                 try {
-                    const res = await fetch(gasWebAppUrl, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: JSON.stringify({
-                            action: 'scan_presensi',
-                            qr: participant.payloadQr || participant.id,
-                            noRegistrasi: participant.id,
-                            namaPeserta: participant.name,
-                            asalDpdUnit: participant.origin,
-                            namaKomisi: activeCommission,
-                            ruanganSidang: roomName,
-                            session: activeSession,
-                            statusVerifikasi: participant.verificationStatus || 'Terverifikasi',
-                            perangkatPetugas: 'Portal-Web-Presensi',
-                            ...logEntry
-                        })
-                    });
+                    const scanUrl = new URL(gasWebAppUrl);
+                    scanUrl.searchParams.set('action', 'scan_presensi');
+                    scanUrl.searchParams.set('qr', participant.payloadQr || participant.id);
+                    scanUrl.searchParams.set('regId', participant.id);
+                    scanUrl.searchParams.set('session', activeSession);
+                    scanUrl.searchParams.set('device', 'Portal-Web-Presensi');
+                    scanUrl.searchParams.set('t', String(Date.now()));
+                    const res = await fetch(scanUrl.toString(), { method: 'GET' });
                     const resJson = await res.json();
                     if (resJson && resJson.success === false) {
                         showToast('Gagal simpan ke Google Sheet: ' + (resJson.message || 'Unknown error'), 'error');
