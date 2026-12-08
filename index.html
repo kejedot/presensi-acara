@@ -607,7 +607,7 @@
                 </div>
                 <form onsubmit="handleAdminUnlock(event)" class="space-y-3 text-left">
                     <div>
-                        <label class="block text-xs font-bold text-slate-300 mb-1">Password / PIN Admin <span class="text-slate-500 font-normal"></span></label>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Password / PIN Admin <span class="text-slate-500 font-normal">(Sheet 'Pengaturan' / Default: 123456)</span></label>
                         <input type="password" id="admin-pin-input" required placeholder="Masukkan Password / PIN Admin..." class="w-full px-4 py-3 bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-xl text-center font-mono text-lg tracking-widest text-white outline-none">
                     </div>
                     <button type="submit" class="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20">
@@ -624,10 +624,10 @@
                 <div id="forgot-pin-panel" class="hidden pt-4 border-t border-slate-800 text-left space-y-3">
                     <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-200 space-y-1">
                         <p class="font-bold text-amber-300"><i class="fa-solid fa-key mr-1"></i> Pemulihan / Reset PIN Admin</p>
-                        <p>Masukkan <strong>Kode Pemulihan Master </strong> atau <strong>Web App URL Google Apps Script</strong> yang terdaftar untuk mengatur ulang PIN ke default.</p>
+                        <p>Masukkan <strong>Kode Pemulihan Master (<code class="text-white">RESET-ADMIN</code>)</strong> atau <strong>Web App URL Google Apps Script</strong> yang terdaftar untuk mengatur ulang PIN ke default (<code class="text-white">123456</code>).</p>
                     </div>
                     <form onsubmit="handleResetAdminPin(event)" class="space-y-2.5">
-                        <input type="text" id="recovery-pin-input" required placeholder=" Masukkan kode pemulihan atau tempelkan URL Apps Script..." class="w-full px-3.5 py-2.5 bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-xl text-xs text-white outline-none">
+                        <input type="text" id="recovery-pin-input" required placeholder="Ketik RESET-ADMIN atau tempel URL Apps Script..." class="w-full px-3.5 py-2.5 bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-xl text-xs text-white outline-none">
                         <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-emerald-500 text-slate-200 hover:text-slate-950 text-xs font-extrabold transition flex items-center justify-center gap-1.5">
                             <i class="fa-solid fa-rotate-left"></i> Reset PIN ke Default (123456)
                         </button>
@@ -1038,367 +1038,59 @@
                 <!-- Kode Google Apps Script Siap Salin -->
                 <div class="bg-[#0b0f19] border border-slate-800 rounded-2xl p-4">
                     <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-bold text-amber-400"><i class="fa-solid fa-code mr-1.5"></i> Kode Google Apps Script (Code.gs) — Terintegrasi Sheet 'Peserta' &amp; 'Presensi_QR'</span>
+                        <span class="text-xs font-bold text-amber-400"><i class="fa-solid fa-code mr-1.5"></i> Kode Google Apps Script Terpadu (Compatible dengan Code_Rakerwil_PKS_Jateng_2026_fixed_v4.js)</span>
                         <button onclick="copyGasScriptCode()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-500 text-slate-200 hover:text-slate-950 text-xs font-bold transition">
                             <i class="fa-regular fa-copy mr-1"></i> Salin Kode
                         </button>
                     </div>
-                    <pre id="gas-script-code" class="text-[11px] leading-relaxed text-slate-300 overflow-x-auto max-h-60 p-3 bg-black/40 rounded-xl font-mono">function findColumnIndex(headers, keywords, fallbackIdx) {
-  for (let i = 0; i &lt; headers.length; i++) {
-    const h = String(headers[i] || '').toLowerCase().trim();
-    for (let k = 0; k &lt; keywords.length; k++) {
-      if (h === keywords[k] || h.indexOf(keywords[k]) !== -1) return i;
-    }
-  }
-  return fallbackIdx;
-}
+                    <pre id="gas-script-code" class="text-[11px] leading-relaxed text-slate-300 overflow-x-auto max-h-60 p-3 bg-black/40 rounded-xl font-mono">// Tambahkan fungsi helper &amp; endpoint Proyektor berikut ke dalam Code_Rakerwil_PKS_Jateng_2026_fixed_v4.js Anda
+// (Atau aplikasi web ini sudah otomatis kompatibel membaca action=get_all dan mengirim action=scan_presensi!)
 
-function getParticipantSheet(ss, preferredName) {
-  if (preferredName) {
-    const s = ss.getSheetByName(preferredName);
-    if (s) return s;
-  }
-  return ss.getSheetByName('Peserta') || ss.getSheets()[0];
-}
-
-function formatWIBTimestamp(dateObj) {
-  return Utilities.formatDate(dateObj, 'Asia/Jakarta', 'yyyy-MM-dd HH:mm:ss') + ' WIB';
-}
-
-function getSettingsMap(ss) {
-  const map = {};
-  const setSheet = ss.getSheetByName('Pengaturan');
-  if (setSheet &amp;&amp; setSheet.getLastRow() &gt; 1) {
-    const rows = setSheet.getRange(2, 1, setSheet.getLastRow() - 1, 2).getValues();
-    for (let i = 0; i &lt; rows.length; i++) {
-      const k = String(rows[i][0] || '').trim();
-      if (k) map[k] = String(rows[i][1] || '').trim();
-    }
-  }
-  return map;
-}
-
-function getAdminPinFromSheet(ss, props) {
-  const settings = getSettingsMap(ss);
-  const sheetPin = settings.adminPin || settings.adminPassword || settings.pinAdmin || settings.passwordAdmin;
-  if (sheetPin) return sheetPin;
-  return props.getProperty('ADMIN_PIN') || '123456';
-}
-
-function doGet(e) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const action = (e &amp;&amp; e.parameter &amp;&amp; e.parameter.action) ? e.parameter.action : 'getLatest';
-  const reqSheetName = (e &amp;&amp; e.parameter &amp;&amp; e.parameter.sheet) ? e.parameter.sheet : 'Peserta';
+function getProjectorControlState(ss) {
   const props = PropertiesService.getScriptProperties();
+  const settings = getSiteSettingsObject();
+  const adminPin = settings.adminPin || settings.adminPassword || settings.pinAdmin || props.getProperty('ADMIN_PIN') || '123456';
   const scannerEnabled = props.getProperty('SCANNER_ENABLED') !== 'false';
   const scannerDisabledMsg = props.getProperty('SCANNER_DISABLED_MSG') || 'Sesi pemindaian QR Code saat ini sedang dinonaktifkan oleh Admin Panitia.';
   let disabledCommissions = [];
   try { disabledCommissions = JSON.parse(props.getProperty('DISABLED_COMMISSIONS') || '[]'); } catch (err) {}
-  const adminPin = getAdminPinFromSheet(ss, props);
+  return { adminPin, scannerEnabled, scannerDisabledMsg, disabledCommissions };
+}
 
-  if (action === 'getPengaturan') {
-    const settings = getSettingsMap(ss);
-    return ContentService.createTextOutput(JSON.stringify({
-      status: 'ok',
-      adminPin: adminPin,
-      settings: settings
-    })).setMimeType(ContentService.MimeType.JSON);
-  }
-
-  if (action === 'getKomisi') {
-    const kSheet = ss.getSheetByName('Komisi');
-    if (!kSheet || kSheet.getLastRow() &lt;= 1) {
-      return ContentService.createTextOutput(JSON.stringify({ status: 'ok', data: [] })).setMimeType(ContentService.MimeType.JSON);
-    }
-    const kData = kSheet.getDataRange().getValues();
-    const kHeaders = kData[0];
-    const idxKId = findColumnIndex(kHeaders, ['id_komisi', 'id'], 0);
-    const idxKUrut = findColumnIndex(kHeaders, ['nomor_urut', 'urut'], 1);
-    const idxKNama = findColumnIndex(kHeaders, ['nama_komisi', 'komisi', 'nama'], 2);
-    const idxKUnsur = findColumnIndex(kHeaders, ['ketentuan_unsur_utusan', 'unsur', 'ketentuan'], 3);
-    const idxKRoom = findColumnIndex(kHeaders, ['ruangan_sidang', 'ruangan', 'tempat'], 4);
-    const idxKKuota = findColumnIndex(kHeaders, ['kuota_default_dpd', 'kuota'], 5);
-
-    const kList = [];
-    for (let i = 1; i &lt; kData.length; i++) {
-      const namaKom = String(kData[i][idxKNama] || '').trim();
-      if (namaKom) {
-        kList.push({
-          idKomisi: String(kData[i][idxKId] || ('kom-' + i)).trim(),
-          nomorUrut: Number(kData[i][idxKUrut] || i),
-          name: namaKom,
-          unsur: idxKUnsur &lt; kHeaders.length ? String(kData[i][idxKUnsur] || '').trim() : '',
-          room: idxKRoom &lt; kHeaders.length ? String(kData[i][idxKRoom] || '').trim() : '',
-          kuota: idxKKuota &lt; kHeaders.length ? Number(kData[i][idxKKuota] || 0) : 0
-        });
-      }
-    }
-    kList.sort((a, b) =&gt; a.nomorUrut - b.nomorUrut);
-    return ContentService.createTextOutput(JSON.stringify({ status: 'ok', data: kList })).setMimeType(ContentService.MimeType.JSON);
-  }
-
-  if (action === 'getPeserta') {
-    const sheet = getParticipantSheet(ss, reqSheetName);
-    if (!sheet) return ContentService.createTextOutput(JSON.stringify({ status: 'ok', adminPin, scannerEnabled, scannerDisabledMsg, disabledCommissions, data: [] })).setMimeType(ContentService.MimeType.JSON);
-    const data = sheet.getDataRange().getValues();
-    if (data.length &lt;= 1) return ContentService.createTextOutput(JSON.stringify({ status: 'ok', adminPin, scannerEnabled, scannerDisabledMsg, disabledCommissions, data: [] })).setMimeType(ContentService.MimeType.JSON);
-
-    const headers = data[0];
-    const idxId = findColumnIndex(headers, ['no_registrasi', 'no registrasi', 'id', 'kode'], 0);
-    const idxPayload = findColumnIndex(headers, ['payload_qr', 'payload'], 1);
-    const idxName = findColumnIndex(headers, ['nama_lengkap', 'nama'], 2);
-    const idxGender = findColumnIndex(headers, ['jenis_kelamin'], 3);
-    const idxOrigin = findColumnIndex(headers, ['asal_dpd_unit', 'asal', 'utusan', 'instansi'], 6);
-    const idxKomisiId = findColumnIndex(headers, ['id_komisi'], 7);
-    const idxKomisi = findColumnIndex(headers, ['nama_komisi', 'komisi'], 8);
-    const idxRoom = findColumnIndex(headers, ['ruangan_sidang', 'ruangan'], 9);
-    const idxPhone = findColumnIndex(headers, ['nomor_hp_wa', 'hp', 'wa'], 12);
-    const idxEmail = findColumnIndex(headers, ['email_peserta', 'email'], 13);
-    const idxPhoto = findColumnIndex(headers, ['link_foto_drive', 'foto', 'photo'], 14);
-    const idxVerif = findColumnIndex(headers, ['status_verifikasi', 'verifikasi'], 17);
-
-    const list = [];
-    for (let i = 1; i &lt; data.length; i++) {
-      const rawId = String(data[i][idxId] || '').trim();
-      const rawName = String(data[i][idxName] || '').trim();
-      if (rawId &amp;&amp; rawName) {
-        list.push({
-          id: rawId,
-          payloadQr: idxPayload &lt; headers.length ? String(data[i][idxPayload] || '').trim() : '',
-          name: rawName,
-          gender: idxGender &lt; headers.length ? String(data[i][idxGender] || '').trim() : '',
-          origin: String(data[i][idxOrigin] || '-').trim(),
-          commissionId: idxKomisiId &lt; headers.length ? String(data[i][idxKomisiId] || '').trim() : '',
-          commission: idxKomisi &lt; headers.length ? String(data[i][idxKomisi] || '').trim() : '',
-          room: idxRoom &lt; headers.length ? String(data[i][idxRoom] || '').trim() : '',
-          phone: idxPhone &lt; headers.length ? String(data[i][idxPhone] || '').trim() : '',
-          email: idxEmail &lt; headers.length ? String(data[i][idxEmail] || '').trim() : '',
-          photo: idxPhoto &lt; headers.length ? String(data[i][idxPhoto] || '').trim() : '',
-          verificationStatus: idxVerif &lt; headers.length ? String(data[i][idxVerif] || 'Terverifikasi').trim() : 'Terverifikasi'
-        });
-      }
-    }
-    return ContentService.createTextOutput(JSON.stringify({ status: 'ok', sheetName: sheet.getName(), adminPin, scannerEnabled, scannerDisabledMsg, disabledCommissions, data: list })).setMimeType(ContentService.MimeType.JSON);
-  }
-
-  // Ambil log terbaru dari sheet 'Presensi_QR' (hanya hasil VALID untuk layar proyektor)
-  const logSheet = ss.getSheetByName('Presensi_QR') || ss.getSheetByName('LogPresensi');
-  if (!logSheet) return ContentService.createTextOutput(JSON.stringify({ status: 'ok', adminPin, scannerEnabled, scannerDisabledMsg, disabledCommissions, data: [] })).setMimeType(ContentService.MimeType.JSON);
-  const lastRow = logSheet.getLastRow();
-  if (lastRow &lt;= 1) {
-    return ContentService.createTextOutput(JSON.stringify({ status: 'ok', adminPin, scannerEnabled, scannerDisabledMsg, disabledCommissions, data: [] })).setMimeType(ContentService.MimeType.JSON);
-  }
-
+function getLatestProjectorLogs(ss) {
+  const shPresensi = ss.getSheetByName(SHEET_NAMES.PRESENSI);
+  if (!shPresensi || shPresensi.getLastRow() &lt; 2) return [];
+  const shPeserta = ss.getSheetByName(SHEET_NAMES.PESERTA);
   const photoMap = {};
-  const pSheet = getParticipantSheet(ss, 'Peserta');
-  if (pSheet &amp;&amp; pSheet.getLastRow() &gt; 1) {
-    const pData = pSheet.getDataRange().getValues();
-    const pHeaders = pData[0];
-    const pIdxId = findColumnIndex(pHeaders, ['no_registrasi', 'id'], 0);
-    const pIdxPhoto = findColumnIndex(pHeaders, ['link_foto_drive', 'foto'], 14);
-    for (let j = 1; j &lt; pData.length; j++) {
-      const k = String(pData[j][pIdxId] || '').trim().toUpperCase();
-      if (k &amp;&amp; pIdxPhoto &lt; pHeaders.length) photoMap[k] = String(pData[j][pIdxPhoto] || '').trim();
-    }
+  const roomMap = {};
+  if (shPeserta &amp;&amp; shPeserta.getLastRow() &gt;= 2) {
+    shPeserta.getDataRange().getValues().slice(1).forEach(function(r) {
+      const id = String(r[0] || '').trim().toUpperCase();
+      if (id) {
+        photoMap[id] = String(r[14] || '').trim();
+        roomMap[id] = String(r[9] || '').trim();
+      }
+    });
   }
-
-  const startRow = Math.max(2, lastRow - 99);
-  const numCols = Math.min(12, logSheet.getLastColumn());
-  const rows = logSheet.getRange(startRow, 1, lastRow - startRow + 1, numCols).getValues();
+  const rows = shPresensi.getDataRange().getValues().slice(1);
   const logs = [];
-  for (let rIdx = rows.length - 1; rIdx &gt;= 0; rIdx--) {
-    const r = rows[rIdx];
-    const hasilScan = String(r[9] || 'VALID').trim().toUpperCase();
-    if (hasilScan === 'DUPLIKAT') continue;
-    const regId = String(r[2] || '').trim();
+  for (let i = rows.length - 1; i &gt;= Math.max(0, rows.length - 120); i--) {
+    const r = rows[i];
+    const regId = String(r[1] || '').trim();
+    if (!regId) continue;
     logs.push({
-      uid: String(r[0] || (regId + '_' + r[1])),
-      time: String(r[1] || ''),
+      uid: regId + '_' + String(r[0] || i) + '_' + String(r[5] || ''),
+      time: String(r[0] || ''),
       id: regId,
-      name: String(r[3] || ''),
-      origin: String(r[4] || ''),
-      commission: String(r[5] || ''),
-      room: String(r[6] || ''),
-      session: String(r[7] || 'Pembukaan'),
-      verificationStatus: String(r[8] || 'Terverifikasi'),
-      scanResult: hasilScan,
+      name: String(r[2] || ''),
+      origin: String(r[3] || ''),
+      commission: String(r[4] || ''),
+      room: roomMap[regId.toUpperCase()] || '',
+      session: String(r[5] || 'Pembukaan'),
       photo: photoMap[regId.toUpperCase()] || ''
     });
   }
-  return ContentService.createTextOutput(JSON.stringify({ status: 'ok', adminPin, scannerEnabled, scannerDisabledMsg, disabledCommissions, data: logs })).setMimeType(ContentService.MimeType.JSON);
-}
-
-function doPost(e) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const payload = JSON.parse(e.postData.contents);
-  const props = PropertiesService.getScriptProperties();
-
-  if (payload.type === 'setAdminPin') {
-    const newPin = String(payload.pin || '').trim();
-    if (newPin) {
-      props.setProperty('ADMIN_PIN', newPin);
-      let setSheet = ss.getSheetByName('Pengaturan');
-      if (!setSheet) {
-        setSheet = ss.insertSheet('Pengaturan');
-        setSheet.appendRow(['Kunci_Pengaturan', 'Nilai_Pengaturan', 'Keterangan']);
-      }
-      const lastR = setSheet.getLastRow();
-      let updatedRow = false;
-      if (lastR &gt; 1) {
-        const keys = setSheet.getRange(2, 1, lastR - 1, 1).getValues();
-        for (let i = 0; i &lt; keys.length; i++) {
-          const kName = String(keys[i][0] || '').trim();
-          if (kName === 'adminPin' || kName === 'adminPassword' || kName === 'pinAdmin') {
-            setSheet.getRange(i + 2, 2).setValue(newPin);
-            updatedRow = true;
-            break;
-          }
-        }
-      }
-      if (!updatedRow) {
-        setSheet.appendRow(['adminPin', newPin, 'Password / PIN Autentikasi Admin Presensi QR']);
-      }
-    }
-    return ContentService.createTextOutput(JSON.stringify({ status: 'pin_updated' })).setMimeType(ContentService.MimeType.JSON);
-  }
-
-  if (payload.type === 'setScannerStatus') {
-    if (typeof payload.enabled === 'boolean') {
-      props.setProperty('SCANNER_ENABLED', payload.enabled ? 'true' : 'false');
-    }
-    if (payload.message) props.setProperty('SCANNER_DISABLED_MSG', String(payload.message));
-    if (Array.isArray(payload.disabledCommissions)) {
-      props.setProperty('DISABLED_COMMISSIONS', JSON.stringify(payload.disabledCommissions));
-    }
-    return ContentService.createTextOutput(JSON.stringify({ status: 'updated' })).setMimeType(ContentService.MimeType.JSON);
-  }
-
-  if (payload.type === 'registerParticipant') {
-    let pSheet = getParticipantSheet(ss, payload.sheetName || 'Peserta');
-    if (!pSheet) {
-      pSheet = ss.insertSheet('Peserta');
-      pSheet.appendRow(['No_Registrasi', 'Payload_QR', 'Nama_Lengkap', 'Jenis_Kelamin', 'Jenjang_Anggota', 'Tingkat_Delegasi', 'Asal_DPD_Unit', 'ID_Komisi', 'Nama_Komisi', 'Ruangan_Sidang', 'Bidang', 'Jabatan', 'Nomor_HP_WA', 'Email_Peserta', 'Link_Foto_Drive', 'Link_Surat_Tugas_PDF', 'Nama_File_PDF', 'Status_Verifikasi', 'Status_Presensi', 'Waktu_Presensi_Akhir', 'Didaftarkan_Oleh', 'Waktu_Daftar', 'Waktu_Verifikasi']);
-    }
-    const nowStr = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'dd MMM yyyy, HH.mm');
-    const qrPayloadText = payload.payloadQr || (payload.id + '|' + payload.name + '|' + payload.origin + '|' + (payload.commission || ''));
-    pSheet.appendRow([
-      payload.id,
-      qrPayloadText,
-      payload.name,
-      payload.gender || '-',
-      '-',
-      'Wilayah',
-      payload.origin,
-      payload.commissionId || '-',
-      payload.commission || '-',
-      payload.room || '-',
-      '-',
-      'Peserta',
-      payload.phone || '',
-      payload.email || '',
-      payload.photo || '',
-      '-',
-      '-',
-      'Terverifikasi',
-      'Belum Hadir',
-      '-',
-      'Aplikasi-Web-Presensi',
-      nowStr,
-      nowStr
-    ]);
-
-    if (payload.email) {
-      try {
-        const qrImgUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&amp;data=' + encodeURIComponent(qrPayloadText);
-        const htmlBody = '&lt;div style="font-family:sans-serif;max-width:520px;margin:auto;border:1px solid #e2e8f0;border-radius:16px;padding:24px"&gt;' +
-          '&lt;h2 style="color:#0f172a;margin-top:0"&gt;Kartu QR Code Presensi Peserta&lt;/h2&gt;' +
-          '&lt;p&gt;Halo &lt;strong&gt;' + payload.name + '&lt;/strong&gt;,&lt;/p&gt;' +
-          '&lt;p&gt;Berikut adalah QR Code presensi Anda untuk &lt;strong&gt;' + (payload.commission || 'Sidang Komisi') + '&lt;/strong&gt; (' + (payload.room || '') + '):&lt;/p&gt;' +
-          '&lt;div style="text-align:center;margin:20px 0;padding:16px;background:#f8fafc;border-radius:12px"&gt;' +
-          '&lt;img src="' + qrImgUrl + '" alt="QR Code" style="width:220px;height:220px"/&gt;' +
-          '&lt;div style="font-family:monospace;font-size:18px;font-weight:bold;margin-top:10px"&gt;' + payload.id + '&lt;/div&gt;' +
-          '&lt;div style="color:#475569;font-size:13px"&gt;' + payload.origin + '&lt;/div&gt;' +
-          '&lt;/div&gt;&lt;/div&gt;';
-        MailApp.sendEmail({
-          to: payload.email,
-          subject: 'QR Code Presensi - ' + payload.name + ' (' + payload.id + ')',
-          htmlBody: htmlBody
-        });
-      } catch (errMail) {}
-    }
-    return ContentService.createTextOutput(JSON.stringify({ status: 'registered' })).setMimeType(ContentService.MimeType.JSON);
-  }
-
-  let disabledCommissions = [];
-  try { disabledCommissions = JSON.parse(props.getProperty('DISABLED_COMMISSIONS') || '[]'); } catch (err) {}
-  if (props.getProperty('SCANNER_ENABLED') === 'false' || disabledCommissions.indexOf(payload.commission) !== -1) {
-    return ContentService.createTextOutput(JSON.stringify({ status: 'disabled' })).setMimeType(ContentService.MimeType.JSON);
-  }
-
-  let logSheet = ss.getSheetByName('Presensi_QR');
-  if (!logSheet) {
-    logSheet = ss.insertSheet('Presensi_QR');
-    logSheet.appendRow(['ID_Log', 'Waktu_Scan', 'No_Registrasi', 'Nama_Peserta', 'Asal_DPD_Unit', 'Nama_Komisi', 'Ruangan_Sidang', 'Sesi_Presensi', 'Status_Verifikasi', 'Hasil_Scan', 'Perangkat_Petugas', 'Keterangan']);
-  }
-
-  const sesiPresensi = payload.session || 'Pembukaan';
-  const komisiNama = payload.commission || 'Komisi Struktur dan Kapital';
-  const ruanganSidang = payload.room || '-';
-  const waktuWIB = formatWIBTimestamp(new Date());
-  const idLog = 'LOG-' + Date.now() + Math.floor(Math.random() * 1000);
-
-  let isDuplicate = false;
-  const lastLogRow = logSheet.getLastRow();
-  if (lastLogRow &gt; 1) {
-    const existing = logSheet.getRange(2, 3, lastLogRow - 1, 8).getValues();
-    for (let i = existing.length - 1; i &gt;= 0; i--) {
-      if (String(existing[i][0]).trim().toUpperCase() === String(payload.id).trim().toUpperCase() &amp;&amp;
-          String(existing[i][3]).trim() === komisiNama &amp;&amp;
-          String(existing[i][5]).trim() === sesiPresensi &amp;&amp;
-          String(existing[i][7]).trim().toUpperCase() === 'VALID') {
-        isDuplicate = true;
-        break;
-      }
-    }
-  }
-
-  const hasilScan = isDuplicate ? 'DUPLIKAT' : 'VALID';
-  const keterangan = isDuplicate ? 'Peserta sudah melakukan scan pada sesi ini' : 'Presensi QR berhasil dicatat';
-
-  logSheet.appendRow([
-    idLog,
-    waktuWIB,
-    payload.id,
-    payload.name,
-    payload.origin,
-    komisiNama,
-    ruanganSidang,
-    sesiPresensi,
-    payload.verificationStatus || 'Terverifikasi',
-    hasilScan,
-    payload.device || 'Portal-Web-Presensi',
-    keterangan
-  ]);
-
-  if (!isDuplicate) {
-    const pSheet = getParticipantSheet(ss, 'Peserta');
-    if (pSheet &amp;&amp; pSheet.getLastRow() &gt; 1) {
-      const pData = pSheet.getDataRange().getValues();
-      const pHeaders = pData[0];
-      const pIdxId = findColumnIndex(pHeaders, ['no_registrasi', 'id'], 0);
-      const pIdxStatus = findColumnIndex(pHeaders, ['status_presensi'], 18);
-      const pIdxLastTime = findColumnIndex(pHeaders, ['waktu_presensi_akhir'], 19);
-      for (let r = 1; r &lt; pData.length; r++) {
-        if (String(pData[r][pIdxId] || '').trim().toUpperCase() === String(payload.id).trim().toUpperCase()) {
-          pSheet.getRange(r + 1, pIdxStatus + 1).setValue('Hadir (' + sesiPresensi + ')');
-          pSheet.getRange(r + 1, pIdxLastTime + 1).setValue(waktuWIB);
-          break;
-        }
-      }
-    }
-  }
-
-  return ContentService.createTextOutput(JSON.stringify({ status: isDuplicate ? 'duplicate' : 'success', idLog: idLog })).setMimeType(ContentService.MimeType.JSON);
+  return logs;
 }</pre>
                 </div>
             </div>
@@ -2969,25 +2661,6 @@ function doPost(e) {
             );
             if (alreadyScannedInSession) {
                 showToast(`DUPLIKAT: ${participant.name} sudah melakukan scan pada sesi "${activeSession}" di ${activeCommission}!`, 'warning');
-                if (gasWebAppUrl) {
-                    try {
-                        await fetch(gasWebAppUrl, {
-                            method: 'POST',
-                            mode: 'no-cors',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                                id: participant.id,
-                                name: participant.name,
-                                origin: participant.origin,
-                                commission: activeCommission,
-                                room: commissionRooms[activeCommission] || participant.room || '-',
-                                session: activeSession,
-                                verificationStatus: participant.verificationStatus || 'Terverifikasi',
-                                device: 'Portal-Web-Presensi'
-                            })
-                        });
-                    } catch (e) {}
-                }
                 return;
             }
 
@@ -3030,7 +2703,14 @@ function doPost(e) {
                         method: 'POST',
                         mode: 'no-cors',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(logEntry)
+                        body: JSON.stringify({
+                            action: 'scan_presensi',
+                            qr: participant.payloadQr || participant.id,
+                            session: activeSession,
+                            commission: activeCommission,
+                            room: roomName,
+                            ...logEntry
+                        })
                     });
                 } catch (e) {}
             }
@@ -3716,18 +3396,19 @@ function doPost(e) {
         async function fetchCommissionsFromCloud() {
             if (!gasWebAppUrl) return;
             try {
-                const kRes = await fetch(`${gasWebAppUrl}?action=getKomisi&t=${Date.now()}`);
+                const kRes = await fetch(`${gasWebAppUrl}?action=get_all&t=${Date.now()}`);
                 const kJson = await kRes.json();
-                if (kJson && kJson.status === 'ok' && Array.isArray(kJson.data) && kJson.data.length > 0) {
+                const komList = (kJson && Array.isArray(kJson.commissions)) ? kJson.commissions : [];
+                if (komList.length > 0) {
                     const updatedNames = [];
                     const updatedRooms = { ...commissionRooms };
                     const updatedIds = { ...commissionIds };
-                    kJson.data.forEach(item => {
+                    komList.forEach(item => {
                         const name = String(item.name || '').trim();
                         if (name) {
                             updatedNames.push(name);
                             if (item.room) updatedRooms[name] = String(item.room).trim();
-                            if (item.idKomisi) updatedIds[name] = String(item.idKomisi).trim();
+                            if (item.id || item.idKomisi) updatedIds[name] = String(item.id || item.idKomisi).trim();
                         }
                     });
                     if (updatedNames.length > 0) {
@@ -3754,89 +3435,103 @@ function doPost(e) {
                 return;
             }
             try {
-                await fetchCommissionsFromCloud();
-                const sheetParam = gasParticipantSheetName ? `&sheet=${encodeURIComponent(gasParticipantSheetName)}` : '';
-                const pRes = await fetch(`${gasWebAppUrl}?action=getPeserta${sheetParam}&t=${Date.now()}`);
+                const pRes = await fetch(`${gasWebAppUrl}?action=get_all&t=${Date.now()}`);
                 const pJson = await pRes.json();
-                if (pJson && pJson.status === 'ok' && Array.isArray(pJson.data)) {
-                    if (pJson.data.length > 0) {
-                        participants = pJson.data.map(p => {
-                            if (p.commission && !commissions.includes(p.commission)) {
-                                commissions.push(p.commission);
+                if (pJson && (pJson.success || pJson.status === 'ok')) {
+                    // 1. Sinkronkan Pengaturan (termasuk adminPin dari sheet Pengaturan)
+                    const evSettings = pJson.event || pJson.settings || {};
+                    const cloudPin = evSettings.adminPin || evSettings.adminPassword || evSettings.pinAdmin || pJson.adminPin;
+                    if (cloudPin) {
+                        adminPin = String(cloudPin).trim();
+                        localStorage.setItem('qr_admin_pin', adminPin);
+                    }
+
+                    // 2. Sinkronkan Komisi & Ruangan Sidang dari sheet Komisi
+                    if (Array.isArray(pJson.commissions) && pJson.commissions.length > 0) {
+                        const updatedNames = [];
+                        const updatedRooms = { ...commissionRooms };
+                        const updatedIds = { ...commissionIds };
+                        pJson.commissions.forEach(item => {
+                            const name = String(item.name || '').trim();
+                            if (name) {
+                                updatedNames.push(name);
+                                if (item.room) updatedRooms[name] = String(item.room).trim();
+                                if (item.id || item.idKomisi) updatedIds[name] = String(item.id || item.idKomisi).trim();
                             }
-                            if (p.commission && p.room) {
-                                commissionRooms[p.commission] = p.room;
-                            }
-                            return {
-                                ...p,
-                                id: String(p.id || '').trim().toUpperCase(),
-                                photo: normalizeImageUrl(p.photo) || getAvatarFallback(p.name)
-                            };
                         });
+                        if (updatedNames.length > 0) {
+                            commissions = updatedNames;
+                            commissionRooms = updatedRooms;
+                            commissionIds = updatedIds;
+                            localStorage.setItem('qr_commissions', JSON.stringify(commissions));
+                            localStorage.setItem('qr_commission_rooms', JSON.stringify(commissionRooms));
+                            localStorage.setItem('qr_commission_ids', JSON.stringify(commissionIds));
+                        }
+                    }
+
+                    // 3. Sinkronkan Data Peserta dari sheet Peserta (format Code_Rakerwil_PKS_Jateng_2026)
+                    const rawParticipants = Array.isArray(pJson.participants) ? pJson.participants : (Array.isArray(pJson.data) ? pJson.data : []);
+                    if (rawParticipants.length > 0) {
+                        participants = rawParticipants
+                            .filter(p => (p.regId || p.id) && p.name)
+                            .map(p => {
+                                const pId = String(p.regId || p.id || '').trim().toUpperCase();
+                                const pComm = String(p.commissionName || p.commission || '').trim();
+                                const pRoom = String(p.room || '').trim();
+                                if (pComm && !commissions.includes(pComm)) {
+                                    commissions.push(pComm);
+                                }
+                                if (pComm && pRoom) {
+                                    commissionRooms[pComm] = pRoom;
+                                }
+                                return {
+                                    id: pId,
+                                    payloadQr: p.qrPayload || p.payloadQr || `${pId}|${p.name}|${p.unit || p.origin || ''}|${pComm}`,
+                                    name: String(p.name || '').trim(),
+                                    origin: String(p.unit || p.origin || '-').trim(),
+                                    commissionId: String(p.commissionId || '').trim(),
+                                    commission: pComm || commissions[0],
+                                    room: pRoom || commissionRooms[pComm] || '-',
+                                    phone: String(p.phone || '').trim(),
+                                    email: String(p.email || '').trim(),
+                                    photo: normalizeImageUrl(p.photoUrl || p.photo) || getAvatarFallback(p.name),
+                                    verificationStatus: String(p.status || 'Terverifikasi').trim()
+                                };
+                            });
+
                         localStorage.setItem('qr_commissions', JSON.stringify(commissions));
                         localStorage.setItem('qr_commission_rooms', JSON.stringify(commissionRooms));
                         localStorage.setItem('qr_participants', JSON.stringify(participants));
-                        renderCommissionSelectors();
-                        renderSimulationButtons();
-                        renderParticipantsGrid();
-                        const addCntEl = document.getElementById('add-page-participant-count');
-                        if (addCntEl) addCntEl.textContent = participants.length;
-                        if (notify) showToast(`Berhasil memuat ${participants.length} peserta dari Google Sheet (${pJson.sheetName || 'Peserta'})!`, 'success');
-                    } else if (notify) {
-                        showToast('Terhubung ke Sheet, namun belum ada baris data peserta ditemukan.', 'warning');
+                    }
+
+                    // 4. Sinkronkan Log Kehadiran Terbaru (jika tersedia pada endpoint getLatestLogs)
+                    if (Array.isArray(pJson.latestLogs) && pJson.latestLogs.length > 0) {
+                        const prevTopUid = attendanceLogs[0]?.uid || '';
+                        attendanceLogs = pJson.latestLogs;
+                        localStorage.setItem('qr_attendance_logs', JSON.stringify(attendanceLogs));
+                        renderAttendanceLogsUI();
+                        updateProjectorDisplay(attendanceLogs[0]?.uid !== prevTopUid);
+                    }
+
+                    renderCommissionSelectors();
+                    renderSimulationButtons();
+                    renderParticipantsGrid();
+                    if (isAdminAuthenticated) renderCommissionLinksGrid();
+                    const addCntEl = document.getElementById('add-page-participant-count');
+                    if (addCntEl) addCntEl.textContent = participants.length;
+
+                    if (notify) {
+                        showToast(`Tersinkron dengan Google Sheet! (${participants.length} peserta & ${commissions.length} komisi dimuat)`, 'success');
                     }
                 }
             } catch (e) {
-                if (notify) showToast('Gagal menarik data peserta dari Google Apps Script.', 'error');
+                if (notify) showToast('Gagal menarik data dari Google Apps Script. Periksa izin deployment "Anyone".', 'error');
             }
         }
 
         async function syncFromGoogleSheets(notify = false) {
             if (!gasWebAppUrl) return;
-            try {
-                const res = await fetch(`${gasWebAppUrl}?action=getLatest&t=${Date.now()}`);
-                const json = await res.json();
-                if (json && json.status === 'ok') {
-                    if (json.adminPin) {
-                        adminPin = String(json.adminPin).trim();
-                        localStorage.setItem('qr_admin_pin', adminPin);
-                    }
-                    const prevAllowed = isActiveCommissionScannerAllowed();
-                    if (typeof json.scannerEnabled === 'boolean') {
-                        scannerEnabled = json.scannerEnabled;
-                        localStorage.setItem('qr_scanner_enabled', scannerEnabled ? 'true' : 'false');
-                    }
-                    if (json.scannerDisabledMsg) {
-                        scannerDisabledMessage = json.scannerDisabledMsg;
-                        localStorage.setItem('qr_scanner_disabled_msg', scannerDisabledMessage);
-                    }
-                    if (Array.isArray(json.disabledCommissions)) {
-                        disabledCommissions = json.disabledCommissions;
-                        localStorage.setItem('qr_disabled_commissions', JSON.stringify(disabledCommissions));
-                    }
-                    applyAdminAndScannerStateUI();
-                    if (isAdminAuthenticated) renderCommissionLinksGrid();
-                    if (prevAllowed && !isActiveCommissionScannerAllowed() && isCameraRunning) {
-                        stopCamera();
-                    }
-
-                    if (Array.isArray(json.data) && json.data.length > 0) {
-                        const prevTopUid = attendanceLogs[0]?.uid || '';
-                        attendanceLogs = json.data;
-                        localStorage.setItem('qr_attendance_logs', JSON.stringify(attendanceLogs));
-                        renderAttendanceLogsUI();
-                        const isNewArrival = attendanceLogs[0]?.uid !== prevTopUid;
-                        updateProjectorDisplay(isNewArrival);
-                    }
-                }
-
-                // Ambil daftar peserta terbaru dari Google Sheet sumber data
-                await fetchParticipantsFromCloud(false);
-
-                if (notify) showToast('Data peserta, pengaturan admin & log berhasil disinkronkan!', 'success');
-            } catch (e) {
-                if (notify) showToast('Gagal terhubung ke Web App URL. Periksa izin deployment "Anyone".', 'error');
-            }
+            await fetchParticipantsFromCloud(notify);
         }
 
         function startAutoPolling() {
