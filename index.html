@@ -1925,25 +1925,74 @@ function getLatestProjectorLogs(ss) {
                     await fetch(gasWebAppUrl, {
                         method: 'POST',
                         mode: 'no-cors',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ type: 'setAdminPin', pin: adminPin })
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: 'update_settings',
+                            settings: { adminPin: newPin }
+                        })
                     });
-                    showToast('Password/PIN Admin baru berhasil disimpan ke Sheet Pengaturan!', 'success');
-                    return;
                 } catch (err) {}
             }
-            showToast('Password/PIN Admin baru berhasil disimpan secara lokal.', 'success');
+            showToast('Password / PIN Admin berhasil diperbarui!', 'success');
+        }
+
+        function applyAdminAndScannerStateUI() {
+            const lockScreen = document.getElementById('admin-lock-screen');
+            const unlockedContent = document.getElementById('admin-unlocked-content');
+            const tabLockIcon = document.getElementById('cloud-tab-lock-icon');
+            if (lockScreen) lockScreen.classList.toggle('hidden', isAdminAuthenticated);
+            if (unlockedContent) unlockedContent.classList.toggle('hidden', !isAdminAuthenticated);
+            if (tabLockIcon) {
+                tabLockIcon.className = isAdminAuthenticated
+                    ? 'fa-solid fa-lock-open text-emerald-400'
+                    : 'fa-solid fa-lock text-amber-400';
+            }
+
+            const allowed = isActiveCommissionScannerAllowed();
+            const disabledOverlay = document.getElementById('scanner-disabled-overlay');
+            const disabledMsgEl = document.getElementById('scanner-disabled-message');
+            if (disabledOverlay) disabledOverlay.classList.toggle('hidden', allowed);
+            if (disabledMsgEl) {
+                disabledMsgEl.textContent = !scannerEnabled
+                    ? scannerDisabledMessage
+                    : `Pemindaian QR Code untuk ${activeCommission} sedang dinonaktifkan oleh Admin Panitia.`;
+            }
+
+            const adminBadge = document.getElementById('admin-scanner-badge');
+            const masterBtn = document.getElementById('btn-toggle-scanner-master');
+            const masterBtnText = document.getElementById('btn-toggle-scanner-master-text');
+            const msgInput = document.getElementById('input-scanner-disabled-msg');
+            if (msgInput && !msgInput.value) msgInput.value = scannerDisabledMessage;
+
+            if (adminBadge) {
+                if (scannerEnabled) {
+                    adminBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                    adminBadge.textContent = 'SCANNER AKTIF';
+                } else {
+                    adminBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/30';
+                    adminBadge.textContent = 'SCANNER NONAKTIF';
+                }
+            }
+            if (masterBtn && masterBtnText) {
+                if (scannerEnabled) {
+                    masterBtn.className = 'px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 transition shadow-lg';
+                    masterBtnText.textContent = 'Nonaktifkan Scanner';
+                } else {
+                    masterBtn.className = 'px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-extrabold flex items-center gap-2 transition shadow-lg';
+                    masterBtnText.textContent = 'Aktifkan Scanner';
+                }
+            }
         }
 
         function toggleScannerMasterEnabled() {
             scannerEnabled = !scannerEnabled;
-            localStorage.setItem('qr_scanner_enabled', scannerEnabled ? 'true' : 'false');
+            localStorage.setItem('qr_scanner_enabled', String(scannerEnabled));
             applyAdminAndScannerStateUI();
             if (!isActiveCommissionScannerAllowed() && isCameraRunning) {
                 stopCamera();
             }
             pushScannerStatusToCloud();
-            showToast(scannerEnabled ? 'Master Scanner diaktifkan.' : 'Seluruh Scanner dinonaktifkan oleh Admin.', scannerEnabled ? 'success' : 'warning');
+            showToast(scannerEnabled ? 'Seluruh scanner presensi diaktifkan.' : 'Seluruh scanner presensi dinonaktifkan.', scannerEnabled ? 'success' : 'warning');
         }
 
         function saveScannerDisabledMessage() {
@@ -1962,144 +2011,121 @@ function getLatestProjectorLogs(ss) {
                 await fetch(gasWebAppUrl, {
                     method: 'POST',
                     mode: 'no-cors',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({
-                        type: 'setScannerStatus',
-                        enabled: scannerEnabled,
-                        message: scannerDisabledMessage,
-                        disabledCommissions
+                        action: 'update_settings',
+                        settings: {
+                            scannerEnabled: String(scannerEnabled),
+                            scannerDisabledMessage,
+                            disabledCommissionsJson: JSON.stringify(disabledCommissions)
+                        }
                     })
                 });
             } catch (e) {}
         }
 
-        function applyAdminAndScannerStateUI() {
-            const lockScreen = document.getElementById('admin-lock-screen');
-            const unlockedContent = document.getElementById('admin-unlocked-content');
-            const lockIcon = document.getElementById('cloud-tab-lock-icon');
-
-            if (lockScreen) lockScreen.classList.toggle('hidden', isAdminAuthenticated);
-            if (unlockedContent) unlockedContent.classList.toggle('hidden', !isAdminAuthenticated);
-            if (lockIcon) {
-                lockIcon.className = isAdminAuthenticated
-                    ? 'fa-solid fa-lock-open text-emerald-400'
-                    : 'fa-solid fa-lock text-amber-400';
-            }
-
-            // Master switch UI
-            const badge = document.getElementById('admin-scanner-badge');
-            const btnText = document.getElementById('btn-toggle-scanner-master-text');
-            const btnMaster = document.getElementById('btn-toggle-scanner-master');
-            const msgInput = document.getElementById('input-scanner-disabled-msg');
-            if (msgInput) msgInput.value = scannerDisabledMessage;
-
-            if (badge && btnText && btnMaster) {
-                if (scannerEnabled) {
-                    badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-                    badge.textContent = 'SCANNER AKTIF';
-                    btnText.textContent = 'Nonaktifkan Scanner';
-                    btnMaster.className = 'px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 transition shadow-lg';
-                } else {
-                    badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/30';
-                    badge.textContent = 'SCANNER NONAKTIF';
-                    btnText.textContent = 'Aktifkan Scanner';
-                    btnMaster.className = 'px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-extrabold flex items-center gap-2 transition shadow-lg';
-                }
-            }
-
-            // Overlay penguncian di layar scanner
-            const overlay = document.getElementById('scanner-disabled-overlay');
-            const overlayMsg = document.getElementById('scanner-disabled-message');
-            const allowed = isActiveCommissionScannerAllowed();
-            if (overlay) overlay.classList.toggle('hidden', allowed);
-            if (overlayMsg) {
-                overlayMsg.textContent = !scannerEnabled
-                    ? scannerDisabledMessage
-                    : `Sesi pemindaian khusus untuk ${activeCommission} sedang dinonaktifkan oleh Admin Panitia.`;
-            }
-        }
-
         function handleScannerSizeConfigChange() {
             const areaSel = document.getElementById('scanner-area-size-select');
-            const qrSlider = document.getElementById('scanner-qrbox-slider');
+            const boxSlider = document.getElementById('scanner-qrbox-slider');
             scannerSizeConfig.areaSize = areaSel?.value || 'xlarge';
-            scannerSizeConfig.qrbox = parseInt(qrSlider?.value || '460', 10);
+            scannerSizeConfig.qrbox = parseInt(boxSlider?.value || '460', 10);
             localStorage.setItem('qr_scanner_size_config', JSON.stringify(scannerSizeConfig));
             applyScannerSizeConfigUI();
-            if (isCameraRunning) {
-                stopCamera().then(() => startCamera());
-            }
         }
 
         function applyScannerSizeConfigUI() {
             const areaSel = document.getElementById('scanner-area-size-select');
-            const qrSlider = document.getElementById('scanner-qrbox-slider');
-            const qrLabel = document.getElementById('scanner-qrbox-label');
+            const boxSlider = document.getElementById('scanner-qrbox-slider');
+            const boxLabel = document.getElementById('scanner-qrbox-label');
             const viewport = document.getElementById('camera-viewport-container');
-
-            if (areaSel) areaSel.value = scannerSizeConfig.areaSize;
-            if (qrSlider) qrSlider.value = scannerSizeConfig.qrbox;
-            if (qrLabel) qrLabel.textContent = `${scannerSizeConfig.qrbox} x ${scannerSizeConfig.qrbox} px`;
-
+            if (areaSel) areaSel.value = scannerSizeConfig.areaSize || 'xlarge';
+            if (boxSlider) boxSlider.value = String(scannerSizeConfig.qrbox || 460);
+            if (boxLabel) boxLabel.textContent = `${scannerSizeConfig.qrbox || 460} x ${scannerSizeConfig.qrbox || 460} px`;
             if (viewport) {
-                const heightMap = {
-                    standard: 'min-h-[360px]',
-                    large: 'min-h-[480px]',
-                    xlarge: 'min-h-[620px]'
-                };
-                viewport.classList.remove('min-h-[360px]', 'min-h-[480px]', 'min-h-[620px]', 'sm:min-h-[480px]');
-                viewport.classList.add(heightMap[scannerSizeConfig.areaSize] || 'min-h-[620px]');
+                const heightMap = { standard: '360px', large: '480px', xlarge: '620px' };
+                viewport.style.minHeight = heightMap[scannerSizeConfig.areaSize] || '620px';
             }
         }
 
         // =====================================================================
-        // 6. TAMPILAN ACARA & LOGO PROYEKTOR (DEFAULT + PER KOMISI)
+        // 6. PENGATURAN TAMPILAN ACARA & LOGO PROYEKTOR TIAP KOMISI
         // =====================================================================
+        function getEffectiveAppearance(commKey) {
+            const specific = (commKey && commKey !== 'ALL') ? commissionAppearances[commKey] : null;
+            return {
+                subtitle: (specific && specific.subtitle) ? specific.subtitle : eventSubtitle,
+                title: (specific && specific.title) ? specific.title : eventTitle,
+                logo: (specific && specific.logo) ? specific.logo : customLogoData
+            };
+        }
+
+        function applyEventAppearanceUI() {
+            const eff = getEffectiveAppearance(projectorFilterCommission);
+            const subEl = document.getElementById('projector-event-subtitle');
+            const titleEl = document.getElementById('projector-event-title');
+            const logoImg = document.getElementById('projector-logo-img');
+            const logoDef = document.getElementById('projector-logo-default');
+            if (subEl) subEl.textContent = eff.subtitle;
+            if (titleEl) titleEl.textContent = eff.title;
+            if (eff.logo) {
+                if (logoImg) {
+                    logoImg.src = normalizeImageUrl(eff.logo);
+                    logoImg.classList.remove('hidden');
+                }
+                logoDef?.classList.add('hidden');
+            } else {
+                logoImg?.classList.add('hidden');
+                logoDef?.classList.remove('hidden');
+            }
+        }
+
         function loadAppearanceEditorForTarget(target) {
             editingAppearanceTarget = target || 'ALL';
             const badge = document.getElementById('appearance-editing-badge');
             const resetBtn = document.getElementById('btn-reset-commission-appearance');
-            const subInput = document.getElementById('input-event-subtitle');
-            const titleInput = document.getElementById('input-event-title');
-            const logoUrlInput = document.getElementById('input-logo-url');
+            const subInp = document.getElementById('input-event-subtitle');
+            const titleInp = document.getElementById('input-event-title');
+            const previewImg = document.getElementById('settings-logo-preview');
+            const defaultIcon = document.getElementById('settings-logo-default');
 
-            if (editingAppearanceTarget === 'ALL') {
-                if (badge) badge.textContent = 'Mengatur: Default (Semua Komisi)';
-                if (resetBtn) resetBtn.classList.add('hidden');
-                if (subInput) subInput.value = eventSubtitle;
-                if (titleInput) titleInput.value = eventTitle;
-                if (logoUrlInput) logoUrlInput.value = customLogoData && !customLogoData.startsWith('data:') ? customLogoData : '';
-                updateSettingsLogoPreview(customLogoData);
+            const eff = getEffectiveAppearance(editingAppearanceTarget);
+            if (badge) {
+                badge.textContent = editingAppearanceTarget === 'ALL'
+                    ? 'Mengatur: Default (Semua Komisi)'
+                    : `Mengatur: ${editingAppearanceTarget}`;
+            }
+            if (resetBtn) {
+                resetBtn.classList.toggle('hidden', editingAppearanceTarget === 'ALL' || !commissionAppearances[editingAppearanceTarget]);
+            }
+            if (subInp) subInp.value = eff.subtitle;
+            if (titleInp) titleInp.value = eff.title;
+            if (eff.logo) {
+                if (previewImg) {
+                    previewImg.src = normalizeImageUrl(eff.logo);
+                    previewImg.classList.remove('hidden');
+                }
+                defaultIcon?.classList.add('hidden');
             } else {
-                const custom = commissionAppearances[editingAppearanceTarget] || {};
-                if (badge) badge.textContent = `Mengatur Khusus: ${editingAppearanceTarget}`;
-                if (resetBtn) resetBtn.classList.toggle('hidden', !commissionAppearances[editingAppearanceTarget]);
-                if (subInput) subInput.value = custom.subtitle || eventSubtitle;
-                if (titleInput) titleInput.value = custom.title || editingAppearanceTarget.toUpperCase();
-                const logoVal = custom.logo !== undefined ? custom.logo : customLogoData;
-                if (logoUrlInput) logoUrlInput.value = logoVal && !logoVal.startsWith('data:') ? logoVal : '';
-                updateSettingsLogoPreview(logoVal);
+                previewImg?.classList.add('hidden');
+                defaultIcon?.classList.remove('hidden');
             }
         }
 
         function saveEventAppearance() {
-            const subVal = document.getElementById('input-event-subtitle')?.value || '';
-            const titleVal = document.getElementById('input-event-title')?.value || '';
-
+            const subVal = document.getElementById('input-event-subtitle')?.value || 'SELAMAT DATANG';
+            const titleVal = document.getElementById('input-event-title')?.value || 'RAPAT PLENO & SIDANG KOMISI';
             if (editingAppearanceTarget === 'ALL') {
-                eventSubtitle = subVal || 'SELAMAT DATANG';
-                eventTitle = titleVal || 'RAPAT PLENO & SIDANG KOMISI';
+                eventSubtitle = subVal;
+                eventTitle = titleVal;
                 localStorage.setItem('qr_event_subtitle', eventSubtitle);
                 localStorage.setItem('qr_event_title', eventTitle);
             } else {
-                const prev = commissionAppearances[editingAppearanceTarget] || {};
                 commissionAppearances[editingAppearanceTarget] = {
-                    ...prev,
+                    ...(commissionAppearances[editingAppearanceTarget] || {}),
                     subtitle: subVal,
                     title: titleVal
                 };
                 localStorage.setItem('qr_commission_appearances', JSON.stringify(commissionAppearances));
-                document.getElementById('btn-reset-commission-appearance')?.classList.remove('hidden');
             }
             applyEventAppearanceUI();
         }
@@ -2110,99 +2136,69 @@ function getLatestProjectorLogs(ss) {
             const reader = new FileReader();
             reader.onload = () => {
                 const dataUrl = String(reader.result || '');
-                setLogoForCurrentTarget(dataUrl);
-                showToast('Logo berhasil diunggah dan diterapkan!', 'success');
+                if (editingAppearanceTarget === 'ALL') {
+                    customLogoData = dataUrl;
+                    localStorage.setItem('qr_custom_logo', customLogoData);
+                } else {
+                    commissionAppearances[editingAppearanceTarget] = {
+                        ...(commissionAppearances[editingAppearanceTarget] || {}),
+                        logo: dataUrl
+                    };
+                    localStorage.setItem('qr_commission_appearances', JSON.stringify(commissionAppearances));
+                }
+                loadAppearanceEditorForTarget(editingAppearanceTarget);
+                applyEventAppearanceUI();
+                showToast('Logo acara berhasil diperbarui!', 'success');
             };
             reader.readAsDataURL(file);
         }
 
         function applyLogoUrl() {
-            const raw = document.getElementById('input-logo-url')?.value || '';
-            const normalized = normalizeImageUrl(raw);
-            setLogoForCurrentTarget(normalized);
+            const url = (document.getElementById('input-logo-url')?.value || '').trim();
+            if (!url) return;
+            const normalized = normalizeImageUrl(url);
+            if (editingAppearanceTarget === 'ALL') {
+                customLogoData = normalized;
+                localStorage.setItem('qr_custom_logo', customLogoData);
+            } else {
+                commissionAppearances[editingAppearanceTarget] = {
+                    ...(commissionAppearances[editingAppearanceTarget] || {}),
+                    logo: normalized
+                };
+                localStorage.setItem('qr_commission_appearances', JSON.stringify(commissionAppearances));
+            }
+            loadAppearanceEditorForTarget(editingAppearanceTarget);
+            applyEventAppearanceUI();
             showToast('URL logo berhasil diterapkan!', 'success');
         }
 
         function resetDefaultLogo() {
-            setLogoForCurrentTarget('');
-            const urlInp = document.getElementById('input-logo-url');
-            if (urlInp) urlInp.value = '';
-            showToast('Logo dikembalikan ke ikon default.', 'info');
-        }
-
-        function setLogoForCurrentTarget(logoSrc) {
             if (editingAppearanceTarget === 'ALL') {
-                customLogoData = logoSrc;
-                localStorage.setItem('qr_custom_logo', customLogoData);
-            } else {
-                const prev = commissionAppearances[editingAppearanceTarget] || {};
-                commissionAppearances[editingAppearanceTarget] = {
-                    ...prev,
-                    subtitle: prev.subtitle || eventSubtitle,
-                    title: prev.title || editingAppearanceTarget.toUpperCase(),
-                    logo: logoSrc
-                };
+                customLogoData = '';
+                localStorage.removeItem('qr_custom_logo');
+            } else if (commissionAppearances[editingAppearanceTarget]) {
+                delete commissionAppearances[editingAppearanceTarget].logo;
                 localStorage.setItem('qr_commission_appearances', JSON.stringify(commissionAppearances));
             }
-            updateSettingsLogoPreview(logoSrc);
+            loadAppearanceEditorForTarget(editingAppearanceTarget);
             applyEventAppearanceUI();
+            showToast('Logo dikembalikan ke default.', 'info');
         }
 
         function resetCommissionAppearance() {
-            if (editingAppearanceTarget === 'ALL') return;
-            delete commissionAppearances[editingAppearanceTarget];
-            localStorage.setItem('qr_commission_appearances', JSON.stringify(commissionAppearances));
-            loadAppearanceEditorForTarget(editingAppearanceTarget);
-            applyEventAppearanceUI();
-            showToast(`Tampilan ${editingAppearanceTarget} dikembalikan ke pengaturan default.`, 'info');
+            if (editingAppearanceTarget !== 'ALL' && commissionAppearances[editingAppearanceTarget]) {
+                delete commissionAppearances[editingAppearanceTarget];
+                localStorage.setItem('qr_commission_appearances', JSON.stringify(commissionAppearances));
+                loadAppearanceEditorForTarget(editingAppearanceTarget);
+                applyEventAppearanceUI();
+                showToast('Tampilan komisi dikembalikan ke pengaturan default.', 'info');
+            }
         }
 
         function copyCurrentTargetProjectorLink() {
-            if (editingAppearanceTarget === 'ALL') {
-                const url = buildShortShareUrl({ isProjector: true });
-                copyShortenedLink(url, 'Short Link Proyektor Utama berhasil disalin!');
-            } else {
-                copyCommissionLink(editingAppearanceTarget, 'projector');
-            }
-        }
-
-        function updateSettingsLogoPreview(src) {
-            const defIcon = document.getElementById('settings-logo-default');
-            const img = document.getElementById('settings-logo-preview');
-            if (!defIcon || !img) return;
-            if (src) {
-                img.src = src;
-                img.classList.remove('hidden');
-                defIcon.classList.add('hidden');
-            } else {
-                img.classList.add('hidden');
-                defIcon.classList.remove('hidden');
-            }
-        }
-
-        function applyEventAppearanceUI() {
-            const activeCustom = projectorFilterCommission !== 'ALL' ? commissionAppearances[projectorFilterCommission] : null;
-            const displaySub = activeCustom?.subtitle || eventSubtitle;
-            const displayTitle = activeCustom?.title || (projectorFilterCommission !== 'ALL' ? projectorFilterCommission.toUpperCase() : eventTitle);
-            const displayLogo = activeCustom && activeCustom.logo !== undefined ? activeCustom.logo : customLogoData;
-
-            const subEl = document.getElementById('projector-event-subtitle');
-            const titleEl = document.getElementById('projector-event-title');
-            const defIcon = document.getElementById('projector-logo-default');
-            const imgEl = document.getElementById('projector-logo-img');
-
-            if (subEl) subEl.textContent = displaySub;
-            if (titleEl) titleEl.textContent = displayTitle;
-            if (defIcon && imgEl) {
-                if (displayLogo) {
-                    imgEl.src = displayLogo;
-                    imgEl.classList.remove('hidden');
-                    defIcon.classList.add('hidden');
-                } else {
-                    imgEl.classList.add('hidden');
-                    defIcon.classList.remove('hidden');
-                }
-            }
+            const cIdx = editingAppearanceTarget === 'ALL' ? -1 : commissions.indexOf(editingAppearanceTarget);
+            const url = buildShortShareUrl({ commIndex: cIdx, isProjector: true });
+            copyShortenedLink(url, `Short Link Proyektor (${editingAppearanceTarget})`);
         }
 
         // =====================================================================
@@ -2740,26 +2736,37 @@ function getLatestProjectorLogs(ss) {
             showToast(`Hadir: ${participant.name} • ${activeCommission} (${activeSession})`, 'success');
 
             if (gasWebAppUrl) {
+                const qrPayloadToSend = participant.payloadQr || participant.id;
+                const postBody = JSON.stringify({
+                    action: 'scan_presensi',
+                    qr: qrPayloadToSend,
+                    noRegistrasi: participant.id,
+                    namaPeserta: participant.name,
+                    asalDpdUnit: participant.origin,
+                    namaKomisi: activeCommission,
+                    ruanganSidang: roomName,
+                    session: activeSession,
+                    statusVerifikasi: participant.verificationStatus || 'Terverifikasi',
+                    perangkatPetugas: 'Portal-Web-Presensi',
+                    ...logEntry
+                });
                 try {
                     await fetch(gasWebAppUrl, {
                         method: 'POST',
                         mode: 'no-cors',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            action: 'scan_presensi',
-                            qr: participant.payloadQr || participant.id,
-                            noRegistrasi: participant.id,
-                            namaPeserta: participant.name,
-                            asalDpdUnit: participant.origin,
-                            namaKomisi: activeCommission,
-                            ruanganSidang: roomName,
-                            session: activeSession,
-                            statusVerifikasi: participant.verificationStatus || 'Terverifikasi',
-                            perangkatPetugas: 'Portal-Web-Presensi',
-                            ...logEntry
-                        })
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: postBody
                     });
-                } catch (e) {}
+                } catch (e) {
+                    try {
+                        const fallbackUrl = new URL(gasWebAppUrl);
+                        fallbackUrl.searchParams.set('action', 'scan_presensi');
+                        fallbackUrl.searchParams.set('qr', qrPayloadToSend);
+                        fallbackUrl.searchParams.set('session', activeSession);
+                        fallbackUrl.searchParams.set('komisi', activeCommission);
+                        await fetch(fallbackUrl.toString(), { method: 'GET' });
+                    } catch (err2) {}
+                }
             }
         }
 
@@ -3572,42 +3579,40 @@ function getLatestProjectorLogs(ss) {
                         }
                     }
 
-                    // 3. Sinkronkan Data Peserta dari sheet Peserta (format Code_Rakerwil_PKS_Jateng_2026)
-                    const rawParticipants = Array.isArray(pJson.participants) ? pJson.participants : (Array.isArray(pJson.data) ? pJson.data : []);
+                    // 3. Sinkronkan Daftar Peserta dari sheet Peserta
+                    const rawParticipants = Array.isArray(pJson.participants) ? pJson.participants : [];
                     if (rawParticipants.length > 0) {
-                        participants = rawParticipants
-                            .filter(p => (p.regId || p.id) && p.name)
+                        const mappedParticipants = rawParticipants
+                            .filter(p => String(p.regId || p.id || '').trim() && String(p.name || '').trim())
                             .map(p => {
-                                const pId = String(p.regId || p.id || '').trim().toUpperCase();
-                                const pComm = String(p.commissionName || p.commission || '').trim();
-                                const pRoom = String(p.room || '').trim();
-                                if (pComm && !/^kom-\d+$/i.test(pComm) && !commissions.includes(pComm)) {
-                                    commissions.push(pComm);
-                                }
-                                if (pComm && pRoom) {
-                                    commissionRooms[pComm] = pRoom;
-                                }
+                                const pId = String(p.regId || p.id).trim().toUpperCase();
+                                const pName = String(p.name).trim();
+                                const pOrigin = String(p.unit || p.origin || '-').trim();
+                                const pComm = String(p.commissionName || p.commission || commissions[1] || commissions[0]).trim();
+                                const pRoom = String(p.room || commissionRooms[pComm] || '-').trim();
                                 return {
                                     id: pId,
-                                    payloadQr: p.qrPayload || p.payloadQr || `${pId}|${p.name}|${p.unit || p.origin || ''}|${pComm}`,
-                                    name: String(p.name || '').trim(),
-                                    origin: String(p.unit || p.origin || '-').trim(),
-                                    commissionId: String(p.commissionId || '').trim(),
-                                    commission: pComm || commissions[1] || commissions[0],
-                                    room: pRoom || commissionRooms[pComm] || '-',
+                                    payloadQr: String(p.qrPayload || `${pId}|${pName}|${pOrigin}|${pComm}`).trim(),
+                                    name: pName,
+                                    origin: pOrigin,
+                                    commissionId: String(p.commissionId || commissionIds[pComm] || 'kom-1').trim(),
+                                    commission: pComm,
+                                    room: pRoom,
                                     phone: String(p.phone || '').trim(),
                                     email: String(p.email || '').trim(),
                                     verificationStatus: String(p.status || 'Terverifikasi').trim(),
-                                    photo: normalizeImageUrl(p.photoUrl || p.photo || '') || getAvatarFallback(p.name)
+                                    photo: normalizeImageUrl(p.photoUrl || p.photo || '') || getAvatarFallback(pName)
                                 };
                             });
-                        localStorage.setItem('qr_commissions', JSON.stringify(commissions));
-                        localStorage.setItem('qr_commission_rooms', JSON.stringify(commissionRooms));
-                        localStorage.setItem('qr_participants', JSON.stringify(participants));
+                        if (mappedParticipants.length > 0) {
+                            participants = mappedParticipants;
+                            localStorage.setItem('qr_participants', JSON.stringify(participants));
+                        }
                     }
 
-                    // 4. Sinkronkan Log Kehadiran Terbaru (abaikan baris tanpa nama peserta & log sebelum waktu reset)
-                    if (Array.isArray(pJson.latestLogs)) {
+                    // 4. Sinkronkan Log Kehadiran Terbaru (dari latestLogs ATAU fallback dari Status_Presensi sheet Peserta)
+                    const prevTopUid = attendanceLogs[0]?.uid || '';
+                    if (Array.isArray(pJson.latestLogs) && pJson.latestLogs.length > 0) {
                         const validCloudLogs = pJson.latestLogs.filter(item => {
                             const hasName = String(item.name || '').trim().length > 0;
                             const hasId = String(item.id || '').trim().length > 0;
@@ -3620,11 +3625,46 @@ function getLatestProjectorLogs(ss) {
                             }
                             return true;
                         });
-                        const prevTopUid = attendanceLogs[0]?.uid || '';
                         attendanceLogs = validCloudLogs;
                         localStorage.setItem('qr_attendance_logs', JSON.stringify(attendanceLogs));
                         renderAttendanceLogsUI();
                         updateProjectorDisplay(attendanceLogs.length > 0 && attendanceLogs[0]?.uid !== prevTopUid);
+                    } else if (rawParticipants.length > 0) {
+                        // Fallback otomatis untuk Code_Rakerwil_PKS_Jateng_2026_fixed_v4.js bawaan:
+                        // Baca kolom Status_Presensi ("Hadir (Nama Sesi)") & Waktu_Presensi_Akhir dari sheet Peserta
+                        const presentFromSheet = rawParticipants
+                            .filter(p => {
+                                const st = String(p.statusPresensi || '').trim();
+                                return st && /^hadir/i.test(st);
+                            })
+                            .map(p => {
+                                const pId = String(p.regId || p.id || '').trim().toUpperCase();
+                                const stRaw = String(p.statusPresensi || '');
+                                const sessMatch = stRaw.match(/\(([^)]+)\)/);
+                                const parsedSess = sessMatch && sessMatch[1] ? sessMatch[1].trim() : 'Pembukaan';
+                                const timeVal = String(p.waktuPresensiAkhir || '-').trim();
+                                return {
+                                    uid: `SHEET-${pId}-${parsedSess}-${timeVal}`,
+                                    time: timeVal,
+                                    id: pId,
+                                    name: String(p.name || '').trim(),
+                                    origin: String(p.unit || p.origin || '-').trim(),
+                                    photo: normalizeImageUrl(p.photoUrl || p.photo || '') || getAvatarFallback(p.name),
+                                    commission: String(p.commissionName || p.commission || commissions[1] || commissions[0]).trim(),
+                                    room: String(p.room || '').trim(),
+                                    session: parsedSess
+                                };
+                            });
+
+                        if (presentFromSheet.length > 0) {
+                            // Gabungkan dengan log lokal yang belum masuk ke sheet
+                            const existingKeys = new Set(presentFromSheet.map(x => `${x.id}_${x.session}`));
+                            const localOnly = attendanceLogs.filter(x => !existingKeys.has(`${String(x.id).toUpperCase()}_${x.session}`));
+                            attendanceLogs = [...localOnly, ...presentFromSheet];
+                            localStorage.setItem('qr_attendance_logs', JSON.stringify(attendanceLogs));
+                            renderAttendanceLogsUI();
+                            updateProjectorDisplay(attendanceLogs.length > 0 && attendanceLogs[0]?.uid !== prevTopUid);
+                        }
                     }
 
                     renderCommissionSelectors();
