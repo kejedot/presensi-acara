@@ -286,7 +286,7 @@
                         <form onsubmit="handleManualScan(event)" class="mt-4 flex flex-col sm:flex-row gap-2.5">
                             <div class="relative flex-1">
                                 <i class="fa-solid fa-keyboard absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm"></i>
-                                <input type="text" id="manual-id-input" placeholder="Ketik ID Peserta manual (contoh: PST-001) lalu Enter..." class="w-full pl-10 pr-4 py-2.5 bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-xl text-sm text-white outline-none">
+                                <input type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" id="manual-id-input" placeholder="Ketik 6 digit ID Peserta manual (contoh: 148944) lalu Enter..." class="w-full pl-10 pr-4 py-2.5 bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-xl text-sm text-white outline-none">
                             </div>
                             <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-amber-500 text-white hover:text-slate-950 text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 shrink-0">
                                 <i class="fa-solid fa-check"></i> Check-In Manual
