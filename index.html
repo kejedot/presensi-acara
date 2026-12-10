@@ -886,7 +886,8 @@
                             <div>
                                 <label class="block text-xs font-bold text-slate-300 mb-1">Mesin Suara (Voice Browser)</label>
                                 <select id="sound-voice-select" onchange="handleSoundConfigChange()" class="w-full px-3.5 py-2 bg-[#111827] border border-slate-700 focus:border-amber-500 rounded-xl text-xs text-white outline-none cursor-pointer">
-                                    <option value="auto">Otomatis Sesuai Gender (Bahasa Indonesia)</option>
+                                    <option value="Google Bahasa Indonesia" selected>Google Bahasa Indonesia (id-ID)</option>
+                                    <option value="auto">Otomatis Sesuai Gender</option>
                                 </select>
                             </div>
                             <div>
@@ -1416,12 +1417,14 @@ function getLatestProjectorLogs(ss) {
         let commissionAppearances = safeLoadJSON('qr_commission_appearances', {});
         let editingAppearanceTarget = 'ALL';
 
+        const DEFAULT_TTS_VOICE_NAME = 'Google Bahasa Indonesia';
+
         let soundConfig = safeLoadJSON('qr_sound_config', {
             enabled: true,
             mode: 'tone_tts',
             toneType: 'chime',
             gender: 'female',
-            voiceName: 'auto',
+            voiceName: DEFAULT_TTS_VOICE_NAME,
             ttsTemplate: 'Selamat datang, {nama}, dari {utusan}',
             ttsRate: 1.0,
             eqBass: 0,
@@ -1429,6 +1432,14 @@ function getLatestProjectorLogs(ss) {
             customAudioData: '',
             customAudioLabel: ''
         });
+
+        if (!localStorage.getItem('qr_voice_default_google_id_v1')) {
+            if (!soundConfig.voiceName || soundConfig.voiceName === 'auto') {
+                soundConfig.voiceName = DEFAULT_TTS_VOICE_NAME;
+                localStorage.setItem('qr_sound_config', JSON.stringify(soundConfig));
+            }
+            localStorage.setItem('qr_voice_default_google_id_v1', 'true');
+        }
 
         let html5QrCode = null;
         let isCameraRunning = false;
@@ -2038,7 +2049,28 @@ function getLatestProjectorLogs(ss) {
             document.getElementById('forgot-pin-panel')?.classList.toggle('hidden');
         }
 
-        function handleResetAdminPin(e) {
+        let isSavingAdminPinToCloud = false;
+
+        async function saveAdminPinToGoogleSheet(pinValue) {
+            if (!gasWebAppUrl) return { success: false, offline: true };
+            isSavingAdminPinToCloud = true;
+            try {
+                const res = await fetch(gasWebAppUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'update_settings',
+                        settings: { adminPin: String(pinValue).trim() }
+                    })
+                });
+                const data = await res.json();
+                return data || { success: false, message: 'Respons server kosong.' };
+            } finally {
+                isSavingAdminPinToCloud = false;
+            }
+        }
+
+        async function handleResetAdminPin(e) {
             e.preventDefault();
             const val = (document.getElementById('recovery-pin-input')?.value || '').trim();
             if (val === 'RESET-ADMIN' || (gasWebAppUrl && val === gasWebAppUrl)) {
@@ -2049,6 +2081,9 @@ function getLatestProjectorLogs(ss) {
                 document.getElementById('forgot-pin-panel')?.classList.add('hidden');
                 applyAdminAndScannerStateUI();
                 renderCommissionLinksGrid();
+                try {
+                    await saveAdminPinToGoogleSheet(adminPin);
+                } catch (err) {}
                 showToast('PIN Admin berhasil direset. Silakan segera atur PIN Admin baru.', 'success');
             } else {
                 showToast('Kode pemulihan atau URL Apps Script tidak cocok.', 'error');
@@ -2059,21 +2094,26 @@ function getLatestProjectorLogs(ss) {
             e.preventDefault();
             const input = document.getElementById('new-admin-pin-input');
             const newPin = (input?.value || '').trim();
-            if (newPin.length < 4) return;
+            if (newPin.length < 4) {
+                showToast('PIN Admin minimal 4 digit/karakter.', 'warning');
+                return;
+            }
             adminPin = newPin;
             localStorage.setItem('qr_admin_pin', adminPin);
             if (input) input.value = '';
             if (gasWebAppUrl) {
                 try {
-                    await fetch(gasWebAppUrl, {
-                        method: 'POST',
-                        mode: 'no-cors',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ type: 'setAdminPin', pin: adminPin })
-                    });
-                    showToast('Password/PIN Admin baru berhasil disimpan ke Sheet Pengaturan!', 'success');
+                    const result = await saveAdminPinToGoogleSheet(adminPin);
+                    if (result && result.success) {
+                        showToast("Password/PIN Admin baru berhasil disimpan ke Sheet 'Pengaturan'!", 'success');
+                        return;
+                    }
+                    showToast('Tersimpan lokal, namun gagal simpan ke Google Sheet: ' + (result?.message || 'Periksa deployment Apps Script.'), 'error');
                     return;
-                } catch (err) {}
+                } catch (err) {
+                    showToast('Tersimpan lokal, gagal terhubung ke Google Sheet: ' + err.message, 'error');
+                    return;
+                }
             }
             showToast('Password/PIN Admin baru berhasil disimpan secara lokal.', 'success');
         }
@@ -2104,13 +2144,14 @@ function getLatestProjectorLogs(ss) {
             try {
                 await fetch(gasWebAppUrl, {
                     method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({
-                        type: 'setScannerStatus',
-                        enabled: scannerEnabled,
-                        message: scannerDisabledMessage,
-                        disabledCommissions
+                        action: 'update_settings',
+                        settings: {
+                            qrScannerEnabled: scannerEnabled,
+                            qrScannerDisabledMessage: scannerDisabledMessage,
+                            qrDisabledCommissions: JSON.stringify(disabledCommissions)
+                        }
                     })
                 });
             } catch (e) {}
@@ -2372,17 +2413,58 @@ function getLatestProjectorLogs(ss) {
             testCustomSound();
         }
 
+        function findGoogleIndonesianVoice(voices) {
+            if (!Array.isArray(voices) || !voices.length) return null;
+            return (
+                voices.find(v => /^google\s+bahasa\s+indonesia$/i.test(String(v.name || '').trim())) ||
+                voices.find(v => /google/i.test(String(v.name || '')) && String(v.lang || '').toLowerCase().startsWith('id')) ||
+                voices.find(v => String(v.lang || '').toLowerCase() === 'id-id') ||
+                voices.find(v => String(v.lang || '').toLowerCase().startsWith('id')) ||
+                null
+            );
+        }
+
         function populateSpeechVoices() {
             const sel = document.getElementById('sound-voice-select');
             if (!sel || !('speechSynthesis' in window)) return;
             const load = () => {
                 const voices = window.speechSynthesis.getVoices();
+                const googleIdVoice = findGoogleIndonesianVoice(voices);
                 const idVoices = voices.filter(v => v.lang.toLowerCase().includes('id') || v.lang.toLowerCase().includes('ms'));
+                if (googleIdVoice) {
+                    const idx = idVoices.findIndex(v => v.name === googleIdVoice.name);
+                    if (idx > 0) {
+                        idVoices.splice(idx, 1);
+                        idVoices.unshift(googleIdVoice);
+                    }
+                }
                 const otherVoices = voices.filter(v => !v.lang.toLowerCase().includes('id') && !v.lang.toLowerCase().includes('ms')).slice(0, 15);
                 const list = [...idVoices, ...otherVoices];
-                sel.innerHTML = `<option value="auto">Otomatis Sesuai Gender (Rekomendasi)</option>` +
-                    list.map(v => `<option value="${escapeHtml(v.name)}">${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`).join('');
-                sel.value = soundConfig.voiceName || 'auto';
+
+                if (!list.length) {
+                    sel.innerHTML = `<option value="${escapeHtml(DEFAULT_TTS_VOICE_NAME)}">Google Bahasa Indonesia (id-ID)</option>` +
+                        `<option value="auto">Otomatis Sesuai Gender</option>`;
+                    sel.value = soundConfig.voiceName || DEFAULT_TTS_VOICE_NAME;
+                    return;
+                }
+
+                const hasExactGoogleName = list.some(v => v.name === DEFAULT_TTS_VOICE_NAME);
+                const fallbackOpt = !hasExactGoogleName
+                    ? `<option value="${escapeHtml(DEFAULT_TTS_VOICE_NAME)}">Google Bahasa Indonesia (id-ID)</option>`
+                    : '';
+
+                sel.innerHTML = fallbackOpt +
+                    list.map(v => `<option value="${escapeHtml(v.name)}">${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`).join('') +
+                    `<option value="auto">Otomatis Sesuai Gender</option>`;
+
+                const targetVoice = soundConfig.voiceName || DEFAULT_TTS_VOICE_NAME;
+                if ([...sel.options].some(o => o.value === targetVoice)) {
+                    sel.value = targetVoice;
+                } else if (googleIdVoice) {
+                    sel.value = googleIdVoice.name;
+                } else {
+                    sel.value = 'auto';
+                }
             };
             load();
             window.speechSynthesis.onvoiceschanged = load;
@@ -2391,7 +2473,7 @@ function getLatestProjectorLogs(ss) {
         function handleSoundConfigChange() {
             soundConfig.mode = document.getElementById('sound-mode-select')?.value || 'tone_tts';
             soundConfig.toneType = document.getElementById('sound-tone-type')?.value || 'chime';
-            soundConfig.voiceName = document.getElementById('sound-voice-select')?.value || 'auto';
+            soundConfig.voiceName = document.getElementById('sound-voice-select')?.value || DEFAULT_TTS_VOICE_NAME;
             soundConfig.ttsTemplate = document.getElementById('sound-tts-template')?.value || 'Selamat datang, {nama}, dari {utusan}';
             soundConfig.ttsRate = parseFloat(document.getElementById('sound-tts-rate')?.value || '1.0');
             soundConfig.eqBass = parseInt(document.getElementById('sound-eq-bass')?.value || '0', 10);
@@ -2586,8 +2668,12 @@ function getLatestProjectorLogs(ss) {
             const femaleRegex = /gadis|damayanti|female|wanita|perempuan|zira|hazel|susan|samantha|victoria|karen|moira|tessa|fiona|veena|aria|jenny|michelle|ana|claire|sara|emily|emma|olivia|ava|sophia/i;
 
             let chosenVoice = null;
-            if (soundConfig.voiceName && soundConfig.voiceName !== 'auto') {
-                chosenVoice = voices.find(v => v.name === soundConfig.voiceName) || null;
+            const preferredVoiceName = soundConfig.voiceName || DEFAULT_TTS_VOICE_NAME;
+            if (preferredVoiceName && preferredVoiceName !== 'auto') {
+                chosenVoice = voices.find(v => v.name === preferredVoiceName) || null;
+                if (!chosenVoice && preferredVoiceName === DEFAULT_TTS_VOICE_NAME) {
+                    chosenVoice = findGoogleIndonesianVoice(voices);
+                }
             }
 
             if (!chosenVoice) {
@@ -3921,7 +4007,7 @@ function getLatestProjectorLogs(ss) {
                     // 1. Sinkronkan Pengaturan (termasuk adminPin dari sheet Pengaturan)
                     const evSettings = pJson.event || pJson.settings || {};
                     const cloudPin = evSettings.adminPin || evSettings.adminPassword || evSettings.pinAdmin || pJson.adminPin;
-                    if (cloudPin) {
+                    if (cloudPin && !isSavingAdminPinToCloud) {
                         adminPin = String(cloudPin).trim();
                         localStorage.setItem('qr_admin_pin', adminPin);
                     }
