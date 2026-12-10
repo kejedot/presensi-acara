@@ -359,9 +359,9 @@
             <!-- Baris Atas Proyektor: Logo Acara, Judul & Penghitung Hadir Aktual -->
             <div class="relative z-10 max-w-7xl w-full mx-auto px-6 sm:px-10 pt-7 pb-4 flex flex-wrap items-center justify-between gap-4">
                 <div class="flex items-center gap-4">
-                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-slate-950 shadow-2xl shadow-amber-500/25 overflow-hidden shrink-0">
-                        <i id="projector-logo-default" class="fa-solid fa-award text-3xl sm:text-4xl"></i>
-                        <img id="projector-logo-img" src="" alt="Logo Acara" class="hidden w-full h-full object-contain bg-white/10 p-1.5">
+                    <div id="projector-logo-box" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center overflow-hidden shrink-0">
+                        <i id="projector-logo-default" class="fa-solid fa-award text-3xl sm:text-4xl text-amber-400"></i>
+                        <img id="projector-logo-img" src="" alt="Logo Acara" class="hidden w-full h-full object-contain">
                     </div>
                     <div>
                         <p id="projector-event-subtitle" class="text-xs sm:text-sm font-extrabold uppercase tracking-[0.22em] text-amber-400">SELAMAT DATANG</p>
@@ -804,9 +804,9 @@
 
                     <div class="lg:col-span-6 bg-[#0b0f19] border border-slate-800 p-4 sm:p-5 rounded-2xl flex flex-col justify-between gap-4">
                         <div class="flex items-center gap-4">
-                            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-slate-950 overflow-hidden shrink-0">
-                                <i id="settings-logo-default" class="fa-solid fa-award text-3xl"></i>
-                                <img id="settings-logo-preview" src="" alt="Preview Logo" class="hidden w-full h-full object-contain bg-white/10 p-1">
+                            <div id="settings-logo-box" class="w-16 h-16 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center justify-center overflow-hidden shrink-0">
+                                <i id="settings-logo-default" class="fa-solid fa-award text-3xl text-amber-400"></i>
+                                <img id="settings-logo-preview" src="" alt="Preview Logo" class="hidden w-full h-full object-contain">
                             </div>
                             <div class="flex-1 space-y-2">
                                 <label class="block text-xs font-bold text-slate-300">Unggah File Logo (PNG/JPG/WebP)</label>
@@ -2372,11 +2372,15 @@ function getLatestProjectorLogs(ss) {
 
             const subEl = document.getElementById('projector-event-subtitle');
             const titleEl = document.getElementById('projector-event-title');
+            const boxEl = document.getElementById('projector-logo-box');
             const defIcon = document.getElementById('projector-logo-default');
             const imgEl = document.getElementById('projector-logo-img');
 
             if (subEl) subEl.textContent = displaySub;
             if (titleEl) titleEl.textContent = displayTitle;
+            if (boxEl) {
+                boxEl.className = 'w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center overflow-hidden shrink-0 bg-transparent';
+            }
             if (defIcon && imgEl) {
                 if (displayLogo) {
                     imgEl.src = displayLogo;
