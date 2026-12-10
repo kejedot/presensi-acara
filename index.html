@@ -565,8 +565,8 @@
                         <button onclick="printAllQRCards()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 transition">
                             <i class="fa-solid fa-print"></i> Cetak Kartu QR
                         </button>
-                        <button onclick="clearAttendanceLogs()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-500/30 text-xs font-bold flex items-center gap-1.5 transition">
-                            <i class="fa-solid fa-trash-can"></i> Reset Log Hadir
+                        <button type="button" onclick="openAdminSelectiveResetPanel()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 border border-slate-700 hover:border-rose-500/40 text-xs font-bold flex items-center gap-1.5 transition" title="Reset Log Kehadiran hanya dapat dilakukan oleh Admin">
+                            <i class="fa-solid fa-lock text-amber-400"></i> Reset Log (Admin)
                         </button>
                     </div>
                 </div>
@@ -607,7 +607,7 @@
                 </div>
                 <form onsubmit="handleAdminUnlock(event)" class="space-y-3 text-left">
                     <div>
-                        <label class="block text-xs font-bold text-slate-300 mb-1">Password / PIN Admin <span class="text-slate-500 font-normal">(Sheet 'Pengaturan' / Default: 123456)</span></label>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Password / PIN Admin</label>
                         <input type="password" id="admin-pin-input" required placeholder="Masukkan Password / PIN Admin..." class="w-full px-4 py-3 bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-xl text-center font-mono text-lg tracking-widest text-white outline-none">
                     </div>
                     <button type="submit" class="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20">
@@ -624,12 +624,12 @@
                 <div id="forgot-pin-panel" class="hidden pt-4 border-t border-slate-800 text-left space-y-3">
                     <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-200 space-y-1">
                         <p class="font-bold text-amber-300"><i class="fa-solid fa-key mr-1"></i> Pemulihan / Reset PIN Admin</p>
-                        <p>Masukkan <strong>Kode Pemulihan Master (<code class="text-white">RESET-ADMIN</code>)</strong> atau <strong>Web App URL Google Apps Script</strong> yang terdaftar untuk mengatur ulang PIN ke default (<code class="text-white">123456</code>).</p>
+                        <p>Masukkan <strong>Kode Pemulihan Master</strong> atau <strong>Web App URL Google Apps Script</strong> yang terdaftar untuk mengatur ulang PIN Admin.</p>
                     </div>
                     <form onsubmit="handleResetAdminPin(event)" class="space-y-2.5">
-                        <input type="text" id="recovery-pin-input" required placeholder="Ketik RESET-ADMIN atau tempel URL Apps Script..." class="w-full px-3.5 py-2.5 bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-xl text-xs text-white outline-none">
+                        <input type="password" id="recovery-pin-input" required autocomplete="off" placeholder="Masukkan kode pemulihan atau URL Apps Script..." class="w-full px-3.5 py-2.5 bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-xl text-xs text-white outline-none">
                         <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-emerald-500 text-slate-200 hover:text-slate-950 text-xs font-extrabold transition flex items-center justify-center gap-1.5">
-                            <i class="fa-solid fa-rotate-left"></i> Reset PIN ke Default (123456)
+                            <i class="fa-solid fa-rotate-left"></i> Reset PIN Admin
                         </button>
                     </form>
                 </div>
@@ -700,6 +700,63 @@
                             <span id="scanner-qrbox-label" class="text-amber-400 font-mono">460 x 460 px</span>
                         </div>
                         <input type="range" id="scanner-qrbox-slider" min="220" max="460" step="20" value="460" oninput="handleScannerSizeConfigChange()" class="w-full accent-amber-500 cursor-pointer">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel Reset Log Kehadiran Selektif (Khusus Admin: Filter Komisi & Acara) -->
+            <div id="admin-selective-reset-panel" class="bg-[#111827] border border-rose-500/35 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+                    <div class="flex items-start gap-3.5">
+                        <div class="w-11 h-11 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 shrink-0">
+                            <i class="fa-solid fa-trash-can-arrow-up text-xl"></i>
+                        </div>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h2 class="font-display font-bold text-lg text-white">Reset Log Kehadiran (Khusus Admin)</h2>
+                                <span id="reset-log-preview-count" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/30">0 Log Cocok</span>
+                            </div>
+                            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Pilih komisi dan/atau acara (sesi) tertentu yang ingin direset log kehadirannya di portal maupun Google Sheet.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+                    <div class="md:col-span-5">
+                        <label class="block text-xs font-bold text-slate-300 mb-1">1. Filter Komisi yang Direset</label>
+                        <select id="reset-log-commission-select" onchange="updateSelectiveResetPreview()" class="w-full px-3.5 py-2.5 bg-[#0b0f19] border border-slate-700 focus:border-rose-500 rounded-xl text-xs sm:text-sm font-bold text-amber-300 outline-none cursor-pointer">
+                            <option value="ALL">Semua Komisi (Seluruh Ruangan)</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-4">
+                        <label class="block text-xs font-bold text-slate-300 mb-1">2. Filter Acara / Sesi yang Direset</label>
+                        <select id="reset-log-session-select" onchange="updateSelectiveResetPreview()" class="w-full px-3.5 py-2.5 bg-[#0b0f19] border border-slate-700 focus:border-rose-500 rounded-xl text-xs sm:text-sm font-bold text-sky-300 outline-none cursor-pointer">
+                            <option value="ALL">Semua Acara / Sesi (4 Sesi)</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-3">
+                        <button type="button" onclick="promptSelectiveResetLogs()" class="w-full py-2.5 px-4 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition shadow-lg shadow-rose-500/20">
+                            <i class="fa-solid fa-trash-can"></i> Reset Log Terpilih
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bar Konfirmasi Inline Reset Selektif -->
+                <div id="reset-log-confirm-bar" class="hidden bg-rose-950/70 border border-rose-500/50 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-start gap-2.5 text-xs text-rose-200">
+                        <i class="fa-solid fa-triangle-exclamation text-rose-400 text-base mt-0.5 shrink-0"></i>
+                        <div>
+                            <p class="font-extrabold text-white">Konfirmasi Penghapusan Log Kehadiran</p>
+                            <p id="reset-log-confirm-text" class="mt-0.5 text-rose-200/90">Anda yakin ingin menghapus log kehadiran terpilih?</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="cancelSelectiveResetLogs()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition">
+                            Batal
+                        </button>
+                        <button type="button" onclick="executeSelectiveResetLogs()" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-extrabold transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-check"></i> Ya, Reset Sekarang
+                        </button>
                     </div>
                 </div>
             </div>
@@ -1107,6 +1164,67 @@ function getLatestProjectorLogs(ss) {
         </section>
     </main>
 
+    <!-- ===================================================================== -->
+    <!-- MODAL AUTORISASI ADMIN LINTAS KOMISI (CEGAH PRESENSI BEDA KOMISI)     -->
+    <!-- ===================================================================== -->
+    <div id="cross-commission-auth-modal" class="fixed inset-0 z-[70] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#111827] border-2 border-rose-500/60 rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl animate-spotlight">
+            <div class="bg-gradient-to-r from-rose-950 via-rose-900 to-[#111827] px-5 py-4 border-b border-rose-500/30 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-300 shrink-0">
+                        <i class="fa-solid fa-shield-halved text-lg"></i>
+                    </div>
+                    <div>
+                        <span class="text-[10px] font-extrabold uppercase tracking-widest text-rose-300">Peringatan Beda Komisi</span>
+                        <h3 class="font-display font-extrabold text-base sm:text-lg text-white">Autorisasi Admin Diperlukan</h3>
+                    </div>
+                </div>
+                <button type="button" onclick="closeCrossCommissionAuthModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center text-sm font-bold transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-5 sm:p-6 space-y-4">
+                <!-- Info Peserta -->
+                <div id="cross-comm-participant-info" class="bg-[#0b0f19] border border-slate-800 rounded-2xl p-4 flex items-center gap-3.5"></div>
+
+                <!-- Perbandingan Komisi -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                    <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+                        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Komisi Terdaftar Peserta</span>
+                        <p id="cross-comm-registered-name" class="font-bold text-white mt-0.5">-</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30">
+                        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-rose-400">Komisi Scanner Aktif</span>
+                        <p id="cross-comm-active-name" class="font-bold text-white mt-0.5">-</p>
+                    </div>
+                </div>
+
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Peserta tidak dapat melakukan presensi pada komisi yang berbeda tanpa persetujuan <strong>Admin</strong>. Masukkan <strong>PIN Admin</strong> untuk mengizinkan presensi lintas komisi ini.
+                </p>
+
+                <form onsubmit="submitCrossCommissionAuthorization(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Masukkan PIN Admin *</label>
+                        <input type="password" id="cross-comm-admin-pin" autocomplete="off" placeholder="••••••" class="w-full px-4 py-2.5 bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-xl text-center font-mono text-lg tracking-widest text-white outline-none">
+                    </div>
+                    <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+                        <button type="button" onclick="closeCrossCommissionAuthModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition">
+                            Tolak / Batal
+                        </button>
+                        <button type="button" id="btn-cross-comm-direct-admin" onclick="authorizeCrossCommissionWithActiveAdmin()" class="hidden px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-slate-950 border border-emerald-500/40 text-xs font-extrabold transition">
+                            <i class="fa-solid fa-user-check mr-1"></i> Izinkan (Admin Aktif)
+                        </button>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition shadow-lg shadow-amber-500/20 flex items-center gap-1.5">
+                            <i class="fa-solid fa-key"></i> Autorisasi &amp; Catat Hadir
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast Notification Container -->
     <div id="toast-container" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
@@ -1268,6 +1386,8 @@ function getLatestProjectorLogs(ss) {
         let participants = safeLoadJSON('qr_participants', [...DEFAULT_PARTICIPANTS]);
         let attendanceLogs = safeLoadJSON('qr_attendance_logs', []);
         let logsResetTimestamp = parseInt(localStorage.getItem('qr_logs_reset_ts') || '0', 10);
+        let logsResetRules = safeLoadJSON('qr_logs_reset_rules', []);
+        let pendingCrossCommissionScan = null;
 
         let activeCommission = localStorage.getItem('qr_active_commission') || commissions[0];
         let activeSession = localStorage.getItem('qr_active_session') || eventSessions[0];
@@ -1512,6 +1632,28 @@ function getLatestProjectorLogs(ss) {
                     return `<option value="${escapeHtml(c)}">${escapeHtml(c + rm)}</option>`;
                 }).join('');
             }
+
+            const resetCommSel = document.getElementById('reset-log-commission-select');
+            if (resetCommSel) {
+                const prevCommVal = resetCommSel.value || 'ALL';
+                const specificComms = commissions.filter(c => c !== ALL_COMMISSIONS_LABEL);
+                resetCommSel.innerHTML = `<option value="ALL">Semua Komisi (Seluruh Ruangan)</option>` +
+                    specificComms.map(c => {
+                        const rm = commissionRooms[c] ? ` — ${commissionRooms[c]}` : '';
+                        return `<option value="${escapeHtml(c)}">${escapeHtml(c + rm)}</option>`;
+                    }).join('');
+                resetCommSel.value = [...resetCommSel.options].some(o => o.value === prevCommVal) ? prevCommVal : 'ALL';
+            }
+
+            const resetSessSel = document.getElementById('reset-log-session-select');
+            if (resetSessSel) {
+                const prevSessVal = resetSessSel.value || 'ALL';
+                resetSessSel.innerHTML = `<option value="ALL">Semua Acara / Sesi (4 Sesi)</option>` +
+                    eventSessions.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+                resetSessSel.value = [...resetSessSel.options].some(o => o.value === prevSessVal) ? prevSessVal : 'ALL';
+            }
+
+            updateSelectiveResetPreview();
 
             const navText = document.getElementById('navbar-commission-text');
             if (navText) navText.textContent = `${activeCommission} • ${activeSession}`;
@@ -1907,7 +2049,7 @@ function getLatestProjectorLogs(ss) {
                 document.getElementById('forgot-pin-panel')?.classList.add('hidden');
                 applyAdminAndScannerStateUI();
                 renderCommissionLinksGrid();
-                showToast('PIN Admin berhasil direset ke default: 123456', 'success');
+                showToast('PIN Admin berhasil direset. Silakan segera atur PIN Admin baru.', 'success');
             } else {
                 showToast('Kode pemulihan atau URL Apps Script tidak cocok.', 'error');
             }
@@ -2657,7 +2799,121 @@ function getLatestProjectorLogs(ss) {
             if (input) input.value = '';
         }
 
-        async function processScannedId(rawCode) {
+        function isParticipantAllowedInCommission(participant, targetCommission) {
+            const target = String(targetCommission || '').trim();
+            if (!target || target === ALL_COMMISSIONS_LABEL || target.toUpperCase() === 'ALL') {
+                return true;
+            }
+            const pComm = String(participant?.commission || '').trim();
+            const pCommId = String(participant?.commissionId || '').trim().toLowerCase();
+            if (!pComm && !pCommId) {
+                return true;
+            }
+            if (pComm && pComm.toLowerCase() === target.toLowerCase()) {
+                return true;
+            }
+            const targetCommId = String(commissionIds[target] || '').trim().toLowerCase();
+            if (pCommId && targetCommId && pCommId === targetCommId) {
+                return true;
+            }
+            return false;
+        }
+
+        function playCrossCommissionAlertTone() {
+            if (!soundConfig.enabled) return;
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioCtx();
+                const now = ctx.currentTime;
+                [0, 0.18].forEach((offset) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(320, now + offset);
+                    gain.gain.setValueAtTime(0.001, now + offset);
+                    gain.gain.exponentialRampToValueAtTime(0.18, now + offset + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.14);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + offset);
+                    osc.stop(now + offset + 0.15);
+                });
+            } catch (e) {}
+        }
+
+        function openCrossCommissionAuthModal(rawCode, participant, targetCommission, targetSession) {
+            pendingCrossCommissionScan = {
+                rawCode,
+                participant,
+                targetCommission,
+                targetSession
+            };
+            const modal = document.getElementById('cross-commission-auth-modal');
+            const infoBox = document.getElementById('cross-comm-participant-info');
+            const regNameEl = document.getElementById('cross-comm-registered-name');
+            const actNameEl = document.getElementById('cross-comm-active-name');
+            const pinInput = document.getElementById('cross-comm-admin-pin');
+            const directBtn = document.getElementById('btn-cross-comm-direct-admin');
+
+            const photoUrl = normalizeImageUrl(participant.photo) || getAvatarFallback(participant.name);
+            if (infoBox) {
+                infoBox.innerHTML = `
+                    <img src="${escapeHtml(photoUrl)}" onerror="this.src='${getAvatarFallback(participant.name)}'" class="w-14 h-14 rounded-2xl object-cover border border-slate-700 shrink-0">
+                    <div class="min-w-0 flex-1">
+                        <span class="font-mono text-[11px] font-extrabold text-amber-400">${escapeHtml(participant.id)}</span>
+                        <h4 class="font-bold text-sm sm:text-base text-white truncate">${escapeHtml(participant.name)}</h4>
+                        <p class="text-xs text-slate-400 truncate">${escapeHtml(participant.origin || '-')}</p>
+                    </div>
+                `;
+            }
+            if (regNameEl) regNameEl.textContent = participant.commission || '-';
+            if (actNameEl) actNameEl.textContent = `${targetCommission} (${targetSession})`;
+            if (pinInput) pinInput.value = '';
+            if (directBtn) directBtn.classList.toggle('hidden', !isAdminAuthenticated);
+            if (modal) {
+                modal.classList.remove('hidden');
+                setTimeout(() => pinInput?.focus(), 60);
+            }
+        }
+
+        function closeCrossCommissionAuthModal() {
+            pendingCrossCommissionScan = null;
+            const modal = document.getElementById('cross-commission-auth-modal');
+            const pinInput = document.getElementById('cross-comm-admin-pin');
+            if (pinInput) pinInput.value = '';
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function submitCrossCommissionAuthorization(e) {
+            e.preventDefault();
+            if (!pendingCrossCommissionScan) return;
+            const enteredPin = (document.getElementById('cross-comm-admin-pin')?.value || '').trim();
+            if (enteredPin !== adminPin) {
+                showToast('PIN Admin salah! Presensi lintas komisi ditolak.', 'error');
+                const pinInput = document.getElementById('cross-comm-admin-pin');
+                if (pinInput) {
+                    pinInput.value = '';
+                    pinInput.focus();
+                }
+                return;
+            }
+            const pending = { ...pendingCrossCommissionScan };
+            closeCrossCommissionAuthModal();
+            const cleanId = String(pending.participant.id || '').trim().toUpperCase();
+            delete recentScanCooldown[`${cleanId}_${pending.targetCommission}_${pending.targetSession}`];
+            processScannedId(pending.rawCode, true);
+        }
+
+        function authorizeCrossCommissionWithActiveAdmin() {
+            if (!isAdminAuthenticated || !pendingCrossCommissionScan) return;
+            const pending = { ...pendingCrossCommissionScan };
+            closeCrossCommissionAuthModal();
+            const cleanId = String(pending.participant.id || '').trim().toUpperCase();
+            delete recentScanCooldown[`${cleanId}_${pending.targetCommission}_${pending.targetSession}`];
+            processScannedId(pending.rawCode, true);
+        }
+
+        async function processScannedId(rawCode, adminAuthorized = false) {
             if (!isActiveCommissionScannerAllowed()) {
                 showToast('Pemindaian sedang dinonaktifkan oleh Admin.', 'warning');
                 return;
@@ -2673,7 +2929,7 @@ function getLatestProjectorLogs(ss) {
             // Cooldown 4 detik per ID+Komisi+Sesi agar kamera tidak double-trigger
             const cooldownKey = `${cleanId}_${activeCommission}_${activeSession}`;
             const now = Date.now();
-            if (recentScanCooldown[cooldownKey] && now - recentScanCooldown[cooldownKey] < 4000) {
+            if (!adminAuthorized && recentScanCooldown[cooldownKey] && now - recentScanCooldown[cooldownKey] < 4000) {
                 return;
             }
             recentScanCooldown[cooldownKey] = now;
@@ -2693,6 +2949,15 @@ function getLatestProjectorLogs(ss) {
             }
             if (!participant) {
                 showToast(`No_Registrasi "${cleanId}" tidak terdaftar di sheet 'Peserta'!`, 'error');
+                return;
+            }
+
+            // Cek kesesuaian Komisi Peserta dengan Komisi Scanner Aktif
+            const isCrossCommission = !isParticipantAllowedInCommission(participant, activeCommission);
+            if (isCrossCommission && !adminAuthorized) {
+                playCrossCommissionAlertTone();
+                openCrossCommissionAuthModal(rawStr, participant, activeCommission, activeSession);
+                showToast(`DITAHAN: ${participant.name} terdaftar di ${participant.commission}, bukan ${activeCommission}.`, 'warning');
                 return;
             }
 
@@ -2718,6 +2983,9 @@ function getLatestProjectorLogs(ss) {
             const nowDate = new Date();
             const timeStr = nowDate.toLocaleTimeString('id-ID', { hour12: false });
             const roomName = commissionRooms[activeCommission] || participant.room || '-';
+            const scanNote = isCrossCommission && adminAuthorized
+                ? `Autorisasi Admin Lintas Komisi (Asal: ${participant.commission || '-'})`
+                : 'Presensi QR berhasil dicatat';
             const logEntry = {
                 uid: `LOG-${now}-${Math.floor(Math.random() * 1000)}`,
                 time: timeStr,
@@ -2729,7 +2997,8 @@ function getLatestProjectorLogs(ss) {
                 room: roomName,
                 session: activeSession,
                 verificationStatus: participant.verificationStatus || 'Terverifikasi',
-                device: 'Portal-Web-Presensi'
+                device: 'Portal-Web-Presensi',
+                notes: scanNote
             };
 
             attendanceLogs.unshift(logEntry);
@@ -2738,7 +3007,13 @@ function getLatestProjectorLogs(ss) {
             playScanSuccessAudio(participant, activeCommission);
             renderAttendanceLogsUI();
             updateProjectorDisplay(true);
-            showToast(`Hadir: ${participant.name} • ${activeCommission} (${activeSession})`, 'success');
+            updateSelectiveResetPreview();
+            showToast(
+                isCrossCommission && adminAuthorized
+                    ? `Hadir (Autorisasi Admin): ${participant.name} • ${activeCommission} (${activeSession})`
+                    : `Hadir: ${participant.name} • ${activeCommission} (${activeSession})`,
+                'success'
+            );
 
             if (gasWebAppUrl) {
                 try {
@@ -2746,8 +3021,12 @@ function getLatestProjectorLogs(ss) {
                     scanUrl.searchParams.set('action', 'scan_presensi');
                     scanUrl.searchParams.set('qr', participant.payloadQr || participant.id);
                     scanUrl.searchParams.set('regId', participant.id);
+                    scanUrl.searchParams.set('commission', activeCommission);
+                    scanUrl.searchParams.set('room', roomName);
+                    scanUrl.searchParams.set('allowCrossCommission', (isCrossCommission && adminAuthorized) ? 'true' : 'false');
                     scanUrl.searchParams.set('session', activeSession);
                     scanUrl.searchParams.set('device', 'Portal-Web-Presensi');
+                    scanUrl.searchParams.set('notes', scanNote);
                     scanUrl.searchParams.set('t', String(Date.now()));
                     const res = await fetch(scanUrl.toString(), { method: 'GET' });
                     const resJson = await res.json();
@@ -3270,27 +3549,130 @@ function getLatestProjectorLogs(ss) {
             URL.revokeObjectURL(url);
         }
 
-        async function clearAttendanceLogs() {
-            attendanceLogs = [];
+        function openAdminSelectiveResetPanel() {
+            switchTab('cloud');
+            setTimeout(() => {
+                if (isAdminAuthenticated) {
+                    updateSelectiveResetPreview();
+                    document.getElementById('admin-selective-reset-panel')?.scrollIntoView({ behavior: 'smooth' });
+                } else {
+                    showToast('Login Admin diperlukan untuk mereset log kehadiran.', 'info');
+                    document.getElementById('admin-pin-input')?.focus();
+                }
+            }, 80);
+        }
+
+        function getLogsMatchingSelectiveReset(targetComm, targetSess) {
+            return attendanceLogs.filter(l => {
+                const matchComm = !targetComm || targetComm === 'ALL' || String(l.commission || '').trim().toLowerCase() === targetComm.toLowerCase();
+                const matchSess = !targetSess || targetSess === 'ALL' || String(l.session || 'Pembukaan').trim().toLowerCase() === targetSess.toLowerCase();
+                return matchComm && matchSess;
+            });
+        }
+
+        function updateSelectiveResetPreview() {
+            const targetComm = document.getElementById('reset-log-commission-select')?.value || 'ALL';
+            const targetSess = document.getElementById('reset-log-session-select')?.value || 'ALL';
+            const badge = document.getElementById('reset-log-preview-count');
+            const matching = getLogsMatchingSelectiveReset(targetComm, targetSess);
+            if (badge) {
+                badge.textContent = `${matching.length} Log Cocok`;
+            }
+        }
+
+        function promptSelectiveResetLogs() {
+            if (!isAdminAuthenticated) {
+                showToast('Akses ditolak: Reset Log Hadir hanya dapat dilakukan oleh Admin.', 'error');
+                switchTab('cloud');
+                return;
+            }
+            const targetComm = document.getElementById('reset-log-commission-select')?.value || 'ALL';
+            const targetSess = document.getElementById('reset-log-session-select')?.value || 'ALL';
+            const matching = getLogsMatchingSelectiveReset(targetComm, targetSess);
+            const commLabel = targetComm === 'ALL' ? 'Semua Komisi' : targetComm;
+            const sessLabel = targetSess === 'ALL' ? 'Semua Acara / Sesi' : targetSess;
+
+            const confirmBar = document.getElementById('reset-log-confirm-bar');
+            const confirmText = document.getElementById('reset-log-confirm-text');
+            if (confirmText) {
+                confirmText.textContent = `Anda akan mereset ${matching.length} log lokal & data di Google Sheet untuk: ${commLabel} • ${sessLabel}.`;
+            }
+            if (confirmBar) {
+                confirmBar.classList.remove('hidden');
+            }
+        }
+
+        function cancelSelectiveResetLogs() {
+            document.getElementById('reset-log-confirm-bar')?.classList.add('hidden');
+        }
+
+        async function executeSelectiveResetLogs() {
+            if (!isAdminAuthenticated) {
+                showToast('Akses ditolak: Reset Log Hadir hanya dapat dilakukan oleh Admin.', 'error');
+                switchTab('cloud');
+                return;
+            }
+            const targetComm = document.getElementById('reset-log-commission-select')?.value || 'ALL';
+            const targetSess = document.getElementById('reset-log-session-select')?.value || 'ALL';
+            await clearAttendanceLogs(targetComm, targetSess);
+            cancelSelectiveResetLogs();
+        }
+
+        async function clearAttendanceLogs(targetComm = 'ALL', targetSess = 'ALL') {
+            if (!isAdminAuthenticated) {
+                showToast('Akses ditolak: Reset Log Hadir hanya dapat dilakukan oleh Admin.', 'error');
+                switchTab('cloud');
+                return;
+            }
+
+            const nowTs = Date.now();
+            const isAllComm = !targetComm || targetComm === 'ALL';
+            const isAllSess = !targetSess || targetSess === 'ALL';
+
+            attendanceLogs = attendanceLogs.filter(l => {
+                const matchComm = isAllComm || String(l.commission || '').trim().toLowerCase() === targetComm.toLowerCase();
+                const matchSess = isAllSess || String(l.session || 'Pembukaan').trim().toLowerCase() === targetSess.toLowerCase();
+                return !(matchComm && matchSess);
+            });
+
+            if (isAllComm && isAllSess) {
+                logsResetTimestamp = nowTs;
+                logsResetRules = [];
+                localStorage.setItem('qr_logs_reset_ts', String(logsResetTimestamp));
+            } else {
+                logsResetRules.push({
+                    commission: isAllComm ? 'ALL' : targetComm,
+                    session: isAllSess ? 'ALL' : targetSess,
+                    ts: nowTs
+                });
+                if (logsResetRules.length > 40) {
+                    logsResetRules = logsResetRules.slice(-40);
+                }
+            }
+
             lastDisplayedSpotlightUid = '';
-            logsResetTimestamp = Date.now();
             recentScanCooldown = {};
             localStorage.setItem('qr_attendance_logs', JSON.stringify(attendanceLogs));
-            localStorage.setItem('qr_logs_reset_ts', String(logsResetTimestamp));
+            localStorage.setItem('qr_logs_reset_rules', JSON.stringify(logsResetRules));
+
             renderAttendanceLogsUI();
             updateProjectorDisplay(false);
+            updateSelectiveResetPreview();
 
-            // Kirim sinyal reset via GET agar script lama yang tidak mengenal action ini
-            // tidak menyisipkan baris kosong baru ke sheet Presensi_QR
             if (gasWebAppUrl) {
                 try {
                     const url = new URL(gasWebAppUrl);
                     url.searchParams.set('action', 'clear_presensi_logs');
+                    url.searchParams.set('commission', isAllComm ? 'ALL' : targetComm);
+                    url.searchParams.set('session', isAllSess ? 'ALL' : targetSess);
                     url.searchParams.set('t', String(Date.now()));
                     await fetch(url.toString(), { method: 'GET' });
                 } catch (e) {}
             }
-            showToast('Log kehadiran direset ke 0 (baris kosong & log sebelum reset disembunyikan).', 'success');
+
+            const commLabel = isAllComm ? 'Semua Komisi' : targetComm;
+            const sessLabel = isAllSess ? 'Semua Acara' : targetSess;
+            showToast(`Log kehadiran (${commLabel} • ${sessLabel}) berhasil direset oleh Admin.`, 'success');
         }
 
         // =====================================================================
@@ -3609,11 +3991,21 @@ function getLatestProjectorLogs(ss) {
                             const hasName = String(item.name || '').trim().length > 0;
                             const hasId = String(item.id || '').trim().length > 0;
                             if (!hasName || !hasId) return false;
-                            if (logsResetTimestamp > 0) {
-                                const uidMatch = String(item.uid || '').match(/LOG-(\d{10,13})/);
-                                if (uidMatch && parseInt(uidMatch[1], 10) < logsResetTimestamp) {
-                                    return false;
-                                }
+                            const uidMatch = String(item.uid || '').match(/LOG-(\d{10,13})/);
+                            const logTs = uidMatch ? parseInt(uidMatch[1], 10) : 0;
+                            if (logsResetTimestamp > 0 && logTs > 0 && logTs < logsResetTimestamp) {
+                                return false;
+                            }
+                            if (Array.isArray(logsResetRules) && logsResetRules.length > 0 && logTs > 0) {
+                                const itemComm = String(item.commission || '').trim().toLowerCase();
+                                const itemSess = String(item.session || 'Pembukaan').trim().toLowerCase();
+                                const blockedByRule = logsResetRules.some(rule => {
+                                    if (logTs >= rule.ts) return false;
+                                    const matchC = rule.commission === 'ALL' || String(rule.commission || '').trim().toLowerCase() === itemComm;
+                                    const matchS = rule.session === 'ALL' || String(rule.session || '').trim().toLowerCase() === itemSess;
+                                    return matchC && matchS;
+                                });
+                                if (blockedByRule) return false;
                             }
                             return true;
                         });
@@ -3622,6 +4014,7 @@ function getLatestProjectorLogs(ss) {
                         localStorage.setItem('qr_attendance_logs', JSON.stringify(attendanceLogs));
                         renderAttendanceLogsUI();
                         updateProjectorDisplay(attendanceLogs.length > 0 && attendanceLogs[0]?.uid !== prevTopUid);
+                        updateSelectiveResetPreview();
                     }
 
                     renderCommissionSelectors();
