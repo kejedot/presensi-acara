@@ -991,8 +991,8 @@
             <div class="bg-[#111827] border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-5">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
-                        <h2 class="font-display font-bold text-lg text-white">Manajemen 8 Komisi / Tempat & 4 Sesi Acara</h2>
-                        <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Kelola 8 komisi beserta ruangan sidangnya, 4 nama acara/sesi presensi, dan salin tautan khusus petugas scanner HP.</p>
+                        <h2 class="font-display font-bold text-lg text-white">Manajemen <span id="commission-total-label">8</span> Komisi / Tempat &amp; 4 Sesi Acara</h2>
+                        <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Kelola daftar komisi beserta ruangan sidangnya, 4 nama acara/sesi presensi, dan salin tautan khusus petugas scanner HP.</p>
                     </div>
                     <form onsubmit="handleAddCommission(event)" class="flex flex-wrap gap-2">
                         <input type="text" id="new-commission-name" placeholder="Nama Komisi Baru..." class="px-3.5 py-2 bg-[#0b0f19] border border-slate-700 focus:border-amber-500 rounded-xl text-xs sm:text-sm text-white outline-none">
@@ -1731,28 +1731,136 @@ function getLatestProjectorLogs(ss) {
             showToast('Daftar 4 sesi acara berhasil diperbarui!', 'success');
         }
 
-        function handleAddCommission(e) {
-            e.preventDefault();
+        let isSyncingCommissionsToCloud = false;
+
+        function generateNextCommissionId() {
+            let maxNum = 0;
+            Object.values(commissionIds || {}).forEach(idVal => {
+                const m = String(idVal || '').match(/^kom-(\d+)$/i);
+                if (m) {
+                    const n = parseInt(m[1], 10);
+                    if (n > maxNum) maxNum = n;
+                }
+            });
+            return `kom-${maxNum + 1}`;
+        }
+
+        async function syncSingleCommissionToSheet({ id = '', oldName = '', name = '', room = '' } = {}) {
+            if (!gasWebAppUrl) return { success: false, offline: true };
+            isSyncingCommissionsToCloud = true;
+            try {
+                const res = await fetch(gasWebAppUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'upsert_commission',
+                        id,
+                        oldName,
+                        name,
+                        room
+                    })
+                });
+                const data = await res.json();
+                if (data && data.success && data.id) {
+                    commissionIds[name] = String(data.id).trim();
+                    localStorage.setItem('qr_commission_ids', JSON.stringify(commissionIds));
+                }
+                return data || { success: false, message: 'Respons server kosong.' };
+            } catch (err) {
+                // Fallback via GET jika POST diblokir jaringan
+                try {
+                    const u = new URL(gasWebAppUrl);
+                    u.searchParams.set('action', 'upsert_commission');
+                    if (id) u.searchParams.set('id', id);
+                    if (oldName) u.searchParams.set('oldName', oldName);
+                    u.searchParams.set('name', name);
+                    u.searchParams.set('room', room);
+                    u.searchParams.set('t', String(Date.now()));
+                    const resGet = await fetch(u.toString(), { method: 'GET' });
+                    const dataGet = await resGet.json();
+                    if (dataGet && dataGet.success && dataGet.id) {
+                        commissionIds[name] = String(dataGet.id).trim();
+                        localStorage.setItem('qr_commission_ids', JSON.stringify(commissionIds));
+                    }
+                    return dataGet || { success: false };
+                } catch (e2) {
+                    return { success: false, message: err.message };
+                }
+            } finally {
+                isSyncingCommissionsToCloud = false;
+            }
+        }
+
+        async function deleteSingleCommissionFromSheet({ id = '', name = '' } = {}) {
+            if (!gasWebAppUrl) return { success: false, offline: true };
+            isSyncingCommissionsToCloud = true;
+            try {
+                const res = await fetch(gasWebAppUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'delete_commission',
+                        id,
+                        name
+                    })
+                });
+                return await res.json();
+            } catch (err) {
+                try {
+                    const u = new URL(gasWebAppUrl);
+                    u.searchParams.set('action', 'delete_commission');
+                    if (id) u.searchParams.set('id', id);
+                    if (name) u.searchParams.set('name', name);
+                    u.searchParams.set('t', String(Date.now()));
+                    const resGet = await fetch(u.toString(), { method: 'GET' });
+                    return await resGet.json();
+                } catch (e2) {
+                    return { success: false, message: err.message };
+                }
+            } finally {
+                isSyncingCommissionsToCloud = false;
+            }
+        }
+
+        async function handleAddCommission(e) {
+            if (e) e.preventDefault();
             const input = document.getElementById('new-commission-name');
             const roomInput = document.getElementById('new-commission-room');
             const name = (input?.value || '').trim();
             const room = (roomInput?.value || '').trim();
-            if (!name) return;
+            if (!name) {
+                showToast('Masukkan nama komisi baru terlebih dahulu.', 'warning');
+                input?.focus();
+                return;
+            }
             if (commissions.some(c => c.toLowerCase() === name.toLowerCase())) {
                 showToast('Nama komisi sudah terdaftar.', 'warning');
                 return;
             }
+            const nextId = generateNextCommissionId();
             commissions.push(name);
+            commissionIds[name] = nextId;
             if (room) {
                 commissionRooms[name] = room;
-                localStorage.setItem('qr_commission_rooms', JSON.stringify(commissionRooms));
             }
             localStorage.setItem('qr_commissions', JSON.stringify(commissions));
+            localStorage.setItem('qr_commission_rooms', JSON.stringify(commissionRooms));
+            localStorage.setItem('qr_commission_ids', JSON.stringify(commissionIds));
             if (input) input.value = '';
             if (roomInput) roomInput.value = '';
             renderCommissionSelectors();
             renderCommissionLinksGrid();
-            showToast(`Komisi "${name}" berhasil ditambahkan.`, 'success');
+
+            if (gasWebAppUrl) {
+                const res = await syncSingleCommissionToSheet({ id: nextId, name, room });
+                if (res && res.success) {
+                    showToast(`Komisi "${name}" berhasil ditambahkan & tersimpan di Google Sheet!`, 'success');
+                } else {
+                    showToast(`Komisi "${name}" ditambahkan lokal, namun gagal simpan ke Sheet: ${res?.message || 'Periksa deployment Code.gs'}`, 'warning');
+                }
+            } else {
+                showToast(`Komisi "${name}" berhasil ditambahkan.`, 'success');
+            }
         }
 
         function startEditCommissionName(idx) {
@@ -1772,16 +1880,18 @@ function getLatestProjectorLogs(ss) {
             renderCommissionLinksGrid();
         }
 
-        function saveEditCommissionName(idx) {
+        async function saveEditCommissionName(idx) {
             const inp = document.getElementById(`edit-comm-input-${idx}`);
+            const roomInp = document.getElementById(`edit-comm-room-input-${idx}`);
             const newName = (inp?.value || '').trim();
+            const newRoom = roomInp ? roomInp.value.trim() : (commissionRooms[commissions[idx]] || '');
             const oldName = commissions[idx];
             editingCommissionIndex = -1;
-            if (!newName || newName === oldName) {
+            if (!newName) {
                 renderCommissionLinksGrid();
                 return;
             }
-            if (commissions.some((c, i) => i !== idx && c.toLowerCase() === newName.toLowerCase())) {
+            if (newName !== oldName && commissions.some((c, i) => i !== idx && c.toLowerCase() === newName.toLowerCase())) {
                 showToast('Nama komisi tersebut sudah digunakan.', 'warning');
                 renderCommissionLinksGrid();
                 return;
@@ -1806,14 +1916,16 @@ function getLatestProjectorLogs(ss) {
                 delete commissionAppearances[oldName];
                 localStorage.setItem('qr_commission_appearances', JSON.stringify(commissionAppearances));
             }
-            if (commissionRooms[oldName]) {
-                commissionRooms[newName] = commissionRooms[oldName];
-                delete commissionRooms[oldName];
-                localStorage.setItem('qr_commission_rooms', JSON.stringify(commissionRooms));
+            delete commissionRooms[oldName];
+            if (newRoom) {
+                commissionRooms[newName] = newRoom;
             }
-            if (commissionIds[oldName]) {
-                commissionIds[newName] = commissionIds[oldName];
+            localStorage.setItem('qr_commission_rooms', JSON.stringify(commissionRooms));
+
+            const existingId = commissionIds[oldName] || '';
+            if (existingId) {
                 delete commissionIds[oldName];
+                commissionIds[newName] = existingId;
                 localStorage.setItem('qr_commission_ids', JSON.stringify(commissionIds));
             }
             attendanceLogs.forEach(l => {
@@ -1825,17 +1937,32 @@ function getLatestProjectorLogs(ss) {
             renderCommissionLinksGrid();
             renderAttendanceLogsUI();
             updateProjectorDisplay(false);
-            showToast(`Nama komisi diubah menjadi "${newName}".`, 'success');
+
+            if (gasWebAppUrl) {
+                const res = await syncSingleCommissionToSheet({ id: existingId, oldName, name: newName, room: newRoom });
+                if (res && res.success) {
+                    showToast(`Komisi "${newName}" diperbarui di aplikasi & Google Sheet!`, 'success');
+                } else {
+                    showToast(`Nama komisi diubah menjadi "${newName}".`, 'success');
+                }
+            } else {
+                showToast(`Nama komisi diubah menjadi "${newName}".`, 'success');
+            }
         }
 
-        function deleteCommission(idx) {
+        async function deleteCommission(idx) {
             if (commissions.length <= 1) {
                 showToast('Minimal harus tersisa 1 komisi/sidang.', 'warning');
                 return;
             }
             const target = commissions[idx];
+            const targetId = commissionIds[target] || '';
             commissions.splice(idx, 1);
+            delete commissionRooms[target];
+            delete commissionIds[target];
             localStorage.setItem('qr_commissions', JSON.stringify(commissions));
+            localStorage.setItem('qr_commission_rooms', JSON.stringify(commissionRooms));
+            localStorage.setItem('qr_commission_ids', JSON.stringify(commissionIds));
             disabledCommissions = disabledCommissions.filter(c => c !== target);
             localStorage.setItem('qr_disabled_commissions', JSON.stringify(disabledCommissions));
             if (activeCommission === target) {
@@ -1844,6 +1971,10 @@ function getLatestProjectorLogs(ss) {
             }
             renderCommissionSelectors();
             renderCommissionLinksGrid();
+
+            if (gasWebAppUrl) {
+                await deleteSingleCommissionFromSheet({ id: targetId, name: target });
+            }
             showToast(`Komisi "${target}" dihapus.`, 'info');
         }
 
@@ -1931,6 +2062,11 @@ function getLatestProjectorLogs(ss) {
 
         function renderCommissionLinksGrid() {
             renderSessionsEditor();
+            const totalLbl = document.getElementById('commission-total-label');
+            if (totalLbl) {
+                const specificCount = commissions.filter(c => c !== ALL_COMMISSIONS_LABEL).length;
+                totalLbl.textContent = String(specificCount);
+            }
             const grid = document.getElementById('commission-links-grid');
             if (!grid) return;
 
@@ -1974,10 +2110,13 @@ function getLatestProjectorLogs(ss) {
                                     </span>
                                 </div>
                                 ${isEditing ? `
-                                    <div class="flex items-center gap-1.5 mt-1.5">
-                                        <input type="text" id="edit-comm-input-${idx}" value="${escapeHtml(c)}" onkeydown="if(event.key==='Enter'){event.preventDefault();saveEditCommissionName(${idx});}else if(event.key==='Escape'){cancelEditCommissionName();}" class="w-full px-2.5 py-1 bg-[#111827] border border-amber-500 rounded-lg text-xs font-bold text-white outline-none">
-                                        <button type="button" onclick="saveEditCommissionName(${idx})" class="px-2 py-1 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold" title="Simpan"><i class="fa-solid fa-check"></i></button>
-                                        <button type="button" onclick="cancelEditCommissionName()" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs" title="Batal"><i class="fa-solid fa-xmark"></i></button>
+                                    <div class="space-y-1.5 mt-1.5">
+                                        <div class="flex items-center gap-1.5">
+                                            <input type="text" id="edit-comm-input-${idx}" value="${escapeHtml(c)}" placeholder="Nama Komisi" onkeydown="if(event.key==='Enter'){event.preventDefault();saveEditCommissionName(${idx});}else if(event.key==='Escape'){cancelEditCommissionName();}" class="w-full px-2.5 py-1 bg-[#111827] border border-amber-500 rounded-lg text-xs font-bold text-white outline-none">
+                                            <button type="button" onclick="saveEditCommissionName(${idx})" class="px-2 py-1 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold" title="Simpan"><i class="fa-solid fa-check"></i></button>
+                                            <button type="button" onclick="cancelEditCommissionName()" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs" title="Batal"><i class="fa-solid fa-xmark"></i></button>
+                                        </div>
+                                        <input type="text" id="edit-comm-room-input-${idx}" value="${escapeHtml(commissionRooms[c] || '')}" placeholder="Ruangan Sidang..." onkeydown="if(event.key==='Enter'){event.preventDefault();saveEditCommissionName(${idx});}else if(event.key==='Escape'){cancelEditCommissionName();}" class="w-full px-2.5 py-1 bg-[#111827] border border-slate-700 focus:border-amber-500 rounded-lg text-[11px] text-slate-200 outline-none">
                                     </div>
                                 ` : `
                                     <div class="flex items-center gap-1.5 mt-1.5 group">
@@ -4017,7 +4156,7 @@ function getLatestProjectorLogs(ss) {
                     }
 
                     // 2. Sinkronkan Komisi & Ruangan Sidang dari kolom C & E sheet Komisi
-                    if (Array.isArray(pJson.commissions) && pJson.commissions.length > 0) {
+                    if (!isSyncingCommissionsToCloud && Array.isArray(pJson.commissions) && pJson.commissions.length > 0) {
                         const updatedNames = [ALL_COMMISSIONS_LABEL];
                         const updatedRooms = { ...commissionRooms, [ALL_COMMISSIONS_LABEL]: DEFAULT_COMMISSION_ROOMS[ALL_COMMISSIONS_LABEL] };
                         const updatedIds = { ...commissionIds, [ALL_COMMISSIONS_LABEL]: 'ALL' };
