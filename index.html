@@ -295,7 +295,7 @@
                     </div>
 
                     <!-- Simulasi Scan QR Cepat -->
-                    <div id="simulation-scan-panel" class="bg-[#111827] border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+                    <!-- <div id="simulation-scan-panel" class="bg-[#111827] border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
                         <div class="flex items-center justify-between mb-3">
                             <div>
                                 <h3 class="font-display font-bold text-sm text-white flex items-center gap-2">
@@ -307,7 +307,7 @@
                         <div id="simulation-buttons-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                             <!-- Diisi 5 peserta contoh -->
                         </div>
-                    </div>
+            </div> -->
                 </div>
 
                 <!-- Kolom Kanan (5 kolom): Kartu Scan Terakhir & Log Kehadiran -->
@@ -1561,7 +1561,7 @@ function getLatestProjectorLogs(ss) {
                 if (addCntEl) addCntEl.textContent = participants.length;
                 regenerateRandomParticipantId();
             } else if (tabName === 'participants') {
-                renderParticipantsGrid();
+                requestAnimationFrame(() => renderParticipantsGrid());
             } else if (tabName === 'cloud') {
                 applyAdminAndScannerStateUI();
                 if (isAdminAuthenticated) {
@@ -3702,6 +3702,7 @@ function getLatestProjectorLogs(ss) {
 
         function handleParticipantSearch(query) {
             participantSearchQuery = String(query || '');
+            participantsPage = 1;
             const clearBtn = document.getElementById('btn-clear-participant-search');
             if (clearBtn) clearBtn.classList.toggle('hidden', !participantSearchQuery.trim());
             renderParticipantsGrid();
@@ -3728,6 +3729,55 @@ function getLatestProjectorLogs(ss) {
             a.click();
         }
 
+        let qrRenderToken = 0;
+        let qrCacheMap = new Map();
+        const PARTICIPANTS_PAGE_SIZE = 10;
+        let participantsPage = 1;
+
+        function setParticipantsPage(nextPage) {
+            participantsPage = Math.max(1, nextPage);
+            renderParticipantsGrid();
+            document.getElementById('view-participants')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function getOrCreateQrDataUrl(qrDataText) {
+            if (qrCacheMap.has(qrDataText)) {
+                return Promise.resolve(qrCacheMap.get(qrDataText));
+            }
+            if (typeof QRCode === 'undefined') {
+                return Promise.resolve('');
+            }
+            return new Promise((resolve) => {
+                const tempDiv = document.createElement('div');
+                tempDiv.style.position = 'fixed';
+                tempDiv.style.left = '-9999px';
+                document.body.appendChild(tempDiv);
+                try {
+                    new QRCode(tempDiv, {
+                        text: qrDataText,
+                        width: 112,
+                        height: 112,
+                        colorDark: '#0f172a',
+                        colorLight: '#ffffff',
+                        correctLevel: QRCode.CorrectLevel.L
+                    });
+                } catch (e) {}
+                setTimeout(() => {
+                    const canvas = tempDiv.querySelector('canvas');
+                    const img = tempDiv.querySelector('img');
+                    let url = '';
+                    if (canvas) {
+                        url = canvas.toDataURL('image/png');
+                    } else if (img && img.src) {
+                        url = img.src;
+                    }
+                    tempDiv.remove();
+                    if (url) qrCacheMap.set(qrDataText, url);
+                    resolve(url);
+                }, 0);
+            });
+        }
+
         function renderParticipantsGrid() {
             const grid = document.getElementById('participants-grid');
             if (!grid) return;
@@ -3740,6 +3790,11 @@ function getLatestProjectorLogs(ss) {
                     String(p.id || '').toLowerCase().includes(q)
                 )
                 : participants;
+
+            const totalPages = Math.max(1, Math.ceil(filteredParticipants.length / PARTICIPANTS_PAGE_SIZE));
+            if (participantsPage > totalPages) participantsPage = totalPages;
+            const startIdx = (participantsPage - 1) * PARTICIPANTS_PAGE_SIZE;
+            const pageParticipants = filteredParticipants.slice(startIdx, startIdx + PARTICIPANTS_PAGE_SIZE);
 
             const filteredCountEl = document.getElementById('filtered-participant-count');
             const totalCountEl = document.getElementById('total-participant-count');
@@ -3757,12 +3812,14 @@ function getLatestProjectorLogs(ss) {
                 return;
             }
 
-            grid.innerHTML = filteredParticipants.map(p => {
+            const cardsHtml = pageParticipants.map(p => {
                 const photoUrl = normalizeImageUrl(p.photo) || getAvatarFallback(p.name);
+                const qrDataText = p.payloadQr || `${p.id}|${p.name}|${p.origin}|${p.commission || ''}`;
+                const cachedQr = qrCacheMap.get(qrDataText);
                 return `
                     <div class="bg-[#111827] border border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-4 shadow-lg">
                         <div class="flex items-start gap-3.5">
-                            <img src="${escapeHtml(photoUrl)}" onerror="this.src='${getAvatarFallback(p.name)}'" class="w-14 h-14 rounded-2xl object-cover border border-slate-700 shrink-0">
+                            <img src="${escapeHtml(photoUrl)}" loading="lazy" decoding="async" onerror="this.src='${getAvatarFallback(p.name)}'" class="w-14 h-14 rounded-2xl object-cover border border-slate-700 shrink-0">
                             <div class="min-w-0 flex-1">
                                 <span class="inline-block font-mono text-[11px] font-extrabold px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">${escapeHtml(p.id)}</span>
                                 <h4 class="font-bold text-sm text-white mt-1 truncate">${escapeHtml(p.name)}</h4>
@@ -3771,7 +3828,11 @@ function getLatestProjectorLogs(ss) {
                             </div>
                         </div>
                         <div class="flex items-center justify-between gap-3 pt-3 border-t border-slate-800/80">
-                            <div id="qr-box-${escapeHtml(p.id)}" class="bg-white p-1.5 rounded-xl shrink-0"></div>
+                            <div id="qr-box-${escapeHtml(p.id)}" class="bg-white p-1.5 rounded-xl shrink-0 w-[88px] h-[88px] flex items-center justify-center">
+                                ${cachedQr
+                                    ? `<img src="${cachedQr}" alt="QR ${escapeHtml(p.id)}" class="w-[76px] h-[76px] object-contain">`
+                                    : `<span class="text-[10px] font-mono text-slate-500">QR...</span>`}
+                            </div>
                             <div class="flex flex-col gap-1.5 flex-1">
                                 <button type="button" onclick="downloadParticipantQR('${escapeJs(p.id)}', '${escapeJs(p.name)}')" class="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-amber-500 text-slate-200 hover:text-slate-950 text-xs font-bold transition flex items-center justify-center gap-1.5">
                                     <i class="fa-solid fa-download"></i> Unduh PNG
@@ -3787,23 +3848,58 @@ function getLatestProjectorLogs(ss) {
                     </div>
                 `;
             }).join('');
-            // Render QR Code ke tiap kartu (menggunakan format Payload_QR sesuai kolom B sheet 'Peserta')
-            if (typeof QRCode !== 'undefined') {
-                filteredParticipants.forEach(p => {
+
+            const paginationHtml = totalPages > 1 ? `
+                <div class="col-span-full flex flex-wrap items-center justify-between gap-3 bg-[#111827] border border-slate-800 rounded-2xl px-4 py-3 text-xs">
+                    <span class="text-slate-400">Halaman <strong class="text-amber-400">${participantsPage}</strong> dari <strong class="text-white">${totalPages}</strong> (${PARTICIPANTS_PAGE_SIZE} / halaman)</span>
+                    <div class="flex items-center gap-2">
+                        <button type="button" ${participantsPage <= 1 ? 'disabled' : ''} onclick="setParticipantsPage(${participantsPage - 1})" class="px-3 py-1.5 rounded-xl bg-slate-800 disabled:opacity-40 hover:bg-amber-500 text-white hover:text-slate-950 font-bold transition">Sebelumnya</button>
+                        <button type="button" ${participantsPage >= totalPages ? 'disabled' : ''} onclick="setParticipantsPage(${participantsPage + 1})" class="px-3 py-1.5 rounded-xl bg-slate-800 disabled:opacity-40 hover:bg-amber-500 text-white hover:text-slate-950 font-bold transition">Berikutnya</button>
+                    </div>
+                </div>
+            ` : '';
+
+            grid.innerHTML = cardsHtml + paginationHtml;
+
+            // Render QR Code secara bertahap (chunked) agar tidak membekukan UI saat pindah tab
+            const token = ++qrRenderToken;
+            let i = 0;
+            function renderNextQrChunk() {
+                if (token !== qrRenderToken) return;
+                const end = Math.min(i + 6, pageParticipants.length);
+                for (; i < end; i++) {
+                    const p = pageParticipants[i];
                     const el = document.getElementById(`qr-box-${p.id}`);
-                    if (el) {
-                        el.innerHTML = '';
-                        const qrDataText = p.payloadQr || `${p.id}|${p.name}|${p.origin}|${p.commission || ''}`;
-                        new QRCode(el, {
-                            text: qrDataText,
-                            width: 76,
-                            height: 76,
-                            colorDark: '#0f172a',
-                            colorLight: '#ffffff',
-                            correctLevel: QRCode.CorrectLevel.M
+                    if (!el) continue;
+                    const qrDataText = p.payloadQr || `${p.id}|${p.name}|${p.origin}|${p.commission || ''}`;
+                    if (qrCacheMap.has(qrDataText)) {
+                        const url = qrCacheMap.get(qrDataText);
+                        el.innerHTML = `<img src="${url}" alt="QR ${escapeHtml(p.id)}" class="w-[76px] h-[76px] object-contain">`;
+                    } else {
+                        getOrCreateQrDataUrl(qrDataText).then((url) => {
+                            if (token !== qrRenderToken) return;
+                            const targetEl = document.getElementById(`qr-box-${p.id}`);
+                            if (!targetEl) return;
+                            if (url) {
+                                targetEl.innerHTML = `<img src="${url}" alt="QR ${escapeHtml(p.id)}" class="w-[76px] h-[76px] object-contain">`;
+                            }
                         });
                     }
-                });
+                }
+                if (i < pageParticipants.length) {
+                    if (typeof requestAnimationFrame !== 'undefined') {
+                        requestAnimationFrame(renderNextQrChunk);
+                    } else {
+                        setTimeout(renderNextQrChunk, 16);
+                    }
+                }
+            }
+            if (pageParticipants.length > 0) {
+                if (typeof requestAnimationFrame !== 'undefined') {
+                    requestAnimationFrame(renderNextQrChunk);
+                } else {
+                    setTimeout(renderNextQrChunk, 16);
+                }
             }
         }
 
